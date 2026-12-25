@@ -3,7 +3,7 @@
  * target_id: xiaomi-band-10-pro-4.103.060
  * firmware : 4.103.060 (CONBINE_LTALM078_T4.103.060)
  * sha256   : b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f
- * revision : 2
+ * revision : 3
  * input_digest: 41fd1c200008db86
  */
 #ifndef CANOPUS_VENEER_XIAOMI_BAND_10_PRO_4_103_060_H

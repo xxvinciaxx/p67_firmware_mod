@@ -13,7 +13,7 @@ def check_loader(ap):
     evidence = json.loads((PORT / "evidence/EVID-P67-4060-MODLIB-001.json").read_text())
     assert hashlib.sha256(ap).hexdigest() == PACK["firmware_sha256"] == evidence["firmware_sha256"]
     assert PACK["loader"] == "nuttx-modlib-elf32-rel" and PACK["status"] == "frozen"
-    assert not PACK.get("loader_profile") and not PACK["capabilities"]
+    assert PACK["loader_profile"]["persistent_autoload"] is False and not PACK["capabilities"]
     decoder = Cs(CS_ARCH_ARM, CS_MODE_MCLASS | CS_MODE_THUMB)
     decoder.detail = True
 

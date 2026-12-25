@@ -1,12 +1,16 @@
 # p67cn 4.103.060 · offline Canopus target
 
-The frozen target selects the stock NuttX modlib registration path. The overlay keeps platform completeness at zero and emits no firmware call wrappers. No loader profile, autoload, module install or production approval is supplied.
+The frozen target selects the stock NuttX modlib registration path. The overlay keeps platform completeness at zero and emits no firmware call wrappers. The offline relocation profile disables autoload. Module installation and production approval remain pending.
 
 ## Native loader
 
 [NSH and modlib evidence](evidence/EVID-P67-4060-MODLIB-001.json) links both command records to their handlers and the insert, handle lookup and removal functions. The ELF32 section and symbol strides and two context-free constructor loops support testing the stock SDK path. They do not establish the supported relocations or a working Supervisor driver.
 
-Stage a clean checkout of the pinned Canopus revision with `python3 tools/prepare_p67.py /path/to/Canopus --native-060`. The old `--identity-060` spelling remains an alias. Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_native.py /path/to/Canopus` from this repository. This checks the AP references and executes the upstream SDK registration code with modeled file I/O. It checks the descriptor and atomic CMR1 write, refusal on a mismatched build, open and write failures, and publication despite close failure. Firmware data is read-only and never executed.
+Stage a clean checkout of the pinned Canopus revision with `python3 tools/prepare_p67.py /path/to/Canopus --native-060`. The old `--identity-060` spelling remains an alias. Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_native.py /path/to/Canopus` from this repository. This checks the AP references and executes the upstream SDK registration code with modeled file I/O. It checks the descriptor and atomic CMR1 write, refusal on a mismatched build, open and write failures, and publication despite close failure. The registration test maps firmware as read-only data.
+
+### Relocations
+
+[The REL evidence](evidence/EVID-P67-4060-REL-001.json) and `p67-4060-thumb-rel-v1` constrain the zero-import Cortex-M33 verifier to eight relocation types. Run `uv run --python 3.13 --with unicorn --with capstone --with pyelftools tests/p67_relocations.py /path/to/Canopus`. This suite runs only the exact AP’s isolated REL arithmetic routine and RELA rejection stub in Unicorn. Stack and fixture memory are non-executable. It checks all 12 relocations from the local assembly fixture against LLD, including forward and backward calls, data addends and a constructor pointer. The verifier rejects RELA sections and REL32 (type 3). Type 23 has different semantics and stays excluded.
 
 ## Native Manager
 
@@ -20,7 +24,7 @@ The [offline module](ridehr/ridehr_060.c) shares RideHR’s semantic UI with .04
 
 Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_ridehr.py /path/to/Canopus`. This compiles the module with the pinned SDK and real semantic UI runtime. A model supplies file I/O, timers, rendering, sports launch and HR state. The test checks CMR1 publication, descriptor validity, cancellation, retries, rollback, preservation of an existing broadcast, synchronous pause and stale callbacks. One pass disables cycling and a second uses a synthetic sport type solely to test payload delivery. The actual cycling type and HR control bindings are unresolved.
 
-Run all four offline suites with `tests/run_060.sh /path/to/Canopus` after staging. Keep the source repository available for the shared UI, tests and local OTA files.
+Run all offline suites with `tests/run_060.sh /path/to/Canopus` after staging. Keep the source repository available for the shared UI, tests and local OTA files.
 
 ## Evidence
 
@@ -30,6 +34,6 @@ From the repository root, run `python3 tools/p67_inventory.py` with both local O
 
 ## Remaining device work
 
-1. Independently verify the live mapping and firmware properties on a p67cn running the exact build. Verify ELF relocations, driver I/O, Supervisor receipt checks and safe unload on the exact build.
+1. Independently verify the live mapping and firmware properties on a p67cn running the exact build. Validate whole-module linking, driver I/O, Supervisor receipt checks and safe unload on the exact build.
 2. Validate the Manager lifecycle, UI thread, timer delivery, back gestures and teardown independently before enabling any capabilities. Keep boot persistence and L2 off.
 3. Verify the sports app and broadcast interfaces independently. Recheck argument ownership, return conventions, cancellation and an already running broadcast. Preserve normal Compass behavior. The watchface tests validate only resources.
