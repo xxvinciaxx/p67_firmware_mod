@@ -20,10 +20,21 @@ index 91b8891..7fc6147 100644
      let family = pack
          .family
 diff --git a/tools/canopus-core/src/target_config.rs b/tools/canopus-core/src/target_config.rs
-index b9a145e..7ea6bf1 100644
+index b9a145e..22a38f9 100644
 --- a/tools/canopus-core/src/target_config.rs
 +++ b/tools/canopus-core/src/target_config.rs
-@@ -1136,7 +1136,12 @@ impl<'a> TargetConfigGen<'a> {
+@@ -1084,6 +1084,10 @@ impl<'a> TargetConfigGen<'a> {
+         self.address(map).is_some() && self.codegen_available(symbol)
+     }
+     fn platform_complete(&self, custom: bool) -> bool {
++        // Stock loader selection alone proves neither driver I/O nor the UI ABI.
++        if self.pack.target_id == "xiaomi-band-10-pro-4.103.060" {
++            return false;
++        }
+         // Stock modlib targets retain their established production contract. The
+         // explicit completeness gate below covers custom-loader targets, whose
+         // Supervisor embeds every firmware callable and allocator/MPU veneer.
+@@ -1136,7 +1140,12 @@ impl<'a> TargetConfigGen<'a> {
              }
              self.emit(&mut out, FW_UI_INPUT, false);
              self.emit(&mut out, V8_TEXT_FONT, false);

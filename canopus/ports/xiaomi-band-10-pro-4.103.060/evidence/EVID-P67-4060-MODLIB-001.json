@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-P67-4060-MODLIB-001",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+  "device": "not_probed",
+  "commands": {
+    "insmod": {
+      "row": "0x0cd85208",
+      "handler": "0x0c208f3d",
+      "argc": 3,
+      "usage": "<file-path> <module-name>"
+    },
+    "rmmod": {
+      "row": "0x0cd853d8",
+      "handler": "0x0c208f7d",
+      "argc": 2,
+      "usage": "<module-name>"
+    }
+  },
+  "calls": {
+    "insmod": {
+      "site": "0x0c208f4a",
+      "implementation": "0x0ca43238"
+    },
+    "modhandle": {
+      "site": "0x0c208f88",
+      "implementation": "0x0ca431fc"
+    },
+    "rmmod": {
+      "site": "0x0c208f8e",
+      "implementation": "0x0ca434b8"
+    }
+  },
+  "observations": [
+    "NSH passes argv[1] and argv[2] to insert and treats NULL as failure. Removal resolves argv[1] to a non-null handle, then checks a signed status.",
+    "Insert rejects missing arguments and duplicate names. The code at 0x0ca432bc indexes 40-byte section headers and 0x0ca43320 advances by 16-byte ELF symbols.",
+    "For type 1 or 3 the paths through 0x0ca433de and 0x0ca433f8 call pointer arrays without setting up a context. No device evidence for relocation coverage, driver registration or unload safety."
+  ]
+}

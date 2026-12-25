@@ -3,8 +3,8 @@
  * target_id: xiaomi-band-10-pro-4.103.060
  * firmware : 4.103.060 (CONBINE_LTALM078_T4.103.060)
  * sha256   : b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f
- * revision : 1
- * input_digest: a165f6cfa5f1e56b
+ * revision : 2
+ * input_digest: 41fd1c200008db86
  */
 #ifndef CANOPUS_VENEER_XIAOMI_BAND_10_PRO_4_103_060_H
 #define CANOPUS_VENEER_XIAOMI_BAND_10_PRO_4_103_060_H
@@ -30,5 +30,11 @@ static inline int canopus_identity_guard(void)
 }
 
 /* ---- typed veneers ---- */
+/* ---- excluded symbols ----
+ * insmod: restricted - not exported until context/ownership approved
+ * modhandle: restricted - not exported until context/ownership approved
+ * rmmod: restricted - not exported until context/ownership approved
+ */
+
 
 #endif /* CANOPUS_VENEER_XIAOMI_BAND_10_PRO_4_103_060_H */

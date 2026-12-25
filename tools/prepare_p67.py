@@ -33,7 +33,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--ap-048", type=Path, help="trusted, complete raw .048 AP for a new pair")
     mode.add_argument("--legacy-048", action="store_true", help="match existing rev 8 receipts")
-    mode.add_argument("--identity-060", action="store_true", help="stage only the frozen H4 port")
+    mode.add_argument("--native-060", "--identity-060", action="store_true", help="stage only the frozen H4 port")
     args = parser.parse_args()
     dest = args.checkout.resolve()
     git = ["git", "-C", str(dest)]
@@ -41,8 +41,8 @@ def main():
         parser.error(f"expected Canopus {PIN}")
     if subprocess.check_output(git + ["status", "--porcelain"]):
         parser.error("use a clean upstream checkout")
-    target = H4 if args.identity_060 else H3
-    src = ROOT / "canopus" / ("ports" if args.identity_060 else "targets") / target
+    target = H4 if args.native_060 else H3
+    src = ROOT / "canopus" / ("ports" if args.native_060 else "targets") / target
     staged = dest / "targets" / target
     text = (src / "target.toml").read_text()
     if args.ap_048:
@@ -50,7 +50,7 @@ def main():
     elif args.legacy_048:
         print("Legacy revision 8 uses the .043 baseline as a receipt key. Runtime requires .048.")
     patches = sorted((ROOT / "patches").glob("*.patch"))
-    if args.identity_060:
+    if args.native_060:
         patches = [p for p in patches if p.name.startswith("0002-")]
     subprocess.run(git + ["apply", "--check", *patches], check=True)
     subprocess.run(git + ["apply", *patches], check=True)

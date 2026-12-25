@@ -24,16 +24,16 @@ CODE = 0x100000
 STOP = CODE + 0xff0
 
 
-def compile_guard():
+def compile_guard(extra=None, includes=()):
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp, "guard.c")
-        source.write_text('''#include "canopus_target_config.h"
+        source.write_text(extra or '''#include "canopus_target_config.h"
 #include "canopus_veneer.h"
-_Static_assert(CANOPUS_SUP_PLATFORM_COMPLETE == 0, "identity-only port");
+_Static_assert(CANOPUS_SUP_PLATFORM_COMPLETE == 0, "incomplete platform");
 int probe(void) { return canopus_identity_guard(); }
 ''')
         subprocess.run(["clang", "--target=arm-none-eabi", "-mcpu=cortex-m33", "-mthumb",
-                        "-Oz", "-ffreestanding", "-I", str(PORT / "generated"), "-c", "guard.c",
+                        "-Oz", "-ffreestanding", *[f"-I{path}" for path in includes], "-I", str(PORT / "generated"), "-c", "guard.c",
                         "-o", "guard.o"], cwd=tmp, check=True)
         Path(tmp, "guard.ld").write_text("""
 ENTRY(probe)
@@ -60,6 +60,25 @@ def read_ap(version):
         return archive.read("vela_ap.bin")
 
 
+def execute(code, entry, image, minimum=0, offset=None, setup=None):
+    emu = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
+    emu.mem_map(CODE, 4096, UC_PROT_READ | UC_PROT_EXEC)
+    emu.mem_write(CODE, code)
+    emu.mem_map(0x20000000, 4096)
+    # Pad shorter images with zeroes so the comparison can reject them.
+    emu.mem_map(BASE, (max(minimum, len(image)) + 4095) & ~4095, UC_PROT_READ)
+    emu.mem_write(BASE, image)
+    if offset is not None:
+        emu.mem_write(BASE + offset, b"X")
+    if setup:
+        setup(emu)
+    emu.reg_write(UC_ARM_REG_SP, 0x20001000)
+    emu.reg_write(UC_ARM_REG_LR, STOP | 1)
+    emu.emu_start(entry, STOP, count=10000)
+    assert emu.reg_read(UC_ARM_REG_PC) == STOP
+    return emu
+
+
 def main():
     assert PACK["status"] == "frozen" and PACK["capabilities"] == []
     assert PACK["identity_terminator"] == "line"
@@ -71,19 +90,7 @@ def main():
     code, entry = compile_guard()
 
     def check(image, expected, offset=None):
-        emu = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
-        emu.mem_map(CODE, 4096, UC_PROT_READ | UC_PROT_EXEC)
-        emu.mem_write(CODE, code)
-        emu.mem_map(0x20000000, 4096)
-        # Pad shorter images with zeroes so the comparison can reject them.
-        emu.mem_map(BASE, (max(len(ap), len(image)) + 4095) & ~4095, UC_PROT_READ)
-        emu.mem_write(BASE, image)
-        if offset is not None:
-            emu.mem_write(BASE + offset, b"X")
-        emu.reg_write(UC_ARM_REG_SP, 0x20001000)
-        emu.reg_write(UC_ARM_REG_LR, STOP | 1)
-        emu.emu_start(entry, STOP, count=10000)
-        assert emu.reg_read(UC_ARM_REG_PC) == STOP
+        emu = execute(code, entry, image, len(ap), offset)
         actual = emu.reg_read(UC_ARM_REG_R0)
         assert actual == expected & 0xffffffff, (offset, actual)
 

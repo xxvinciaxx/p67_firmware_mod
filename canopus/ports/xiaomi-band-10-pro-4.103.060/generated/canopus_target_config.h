@@ -9,7 +9,6 @@
 #define CANOPUS_TARGET_FIRMWARE_BUILD \
     "CONBINE_LTALM078_T4.103.060"
 #define CANOPUS_SUP_PLATFORM_COMPLETE 0
-#define CANOPUS_SUP_CUSTOM_LOADER 1
 
 /* Platform ABI incomplete: firmware call macros are withheld. */
 #define CANOPUS_SUP_TARGET_ID CANOPUS_TARGET_ID
