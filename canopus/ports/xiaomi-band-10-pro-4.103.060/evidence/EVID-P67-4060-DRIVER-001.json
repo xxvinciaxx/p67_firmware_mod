@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-P67-4060-DRIVER-001",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+  "device": "not_probed",
+  "calls": {
+    "register_driver": "0x0c9f068c",
+    "unregister_driver": "0x0c9f2b9e",
+    "open": "0x0c207c94",
+    "read": "0x0c207ce4",
+    "write": "0x0c2035fa",
+    "close": "0x0c207d0c",
+    "errno_location": "0x0c207cf0"
+  },
+  "tables": {
+    "/dev/null": "0x0ce2a144",
+    "/dev/zero": "0x0ce2a174"
+  },
+  "observations": [
+    "Registration stores the table at inode +20 and private data at +32. Consecutive null and zero tables have a 48-byte stride.",
+    "Vector operations at offsets 32 and 36 take priority. Leave both null for scalar read and write. Other slots remain opaque."
+  ]
+}

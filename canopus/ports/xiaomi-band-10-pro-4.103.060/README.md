@@ -12,6 +12,12 @@ Stage a clean checkout of the pinned Canopus revision with `python3 tools/prepar
 
 [The REL evidence](evidence/EVID-P67-4060-REL-001.json) and `p67-4060-thumb-rel-v1` constrain the zero-import Cortex-M33 verifier to eight relocation types. Run `uv run --python 3.13 --with unicorn --with capstone --with pyelftools tests/p67_relocations.py /path/to/Canopus`. This suite runs only the exact AP’s isolated REL arithmetic routine and RELA rejection stub in Unicorn. Stack and fixture memory are non-executable. It checks all 12 relocations from the local assembly fixture against LLD, including forward and backward calls, data addends and a constructor pointer. The verifier rejects RELA sections and REL32 (type 3). Type 23 has different semantics and stays excluded.
 
+## Supervisor drivers
+
+[The .060 VFS evidence](evidence/EVID-P67-4060-DRIVER-001.json) records seven pending symbols and a 48-byte operations table. The generated type exposes the four scalar slots and both vector slots. Patch 0006 checks identity and uses the stock reservation result to track ownership of the control and installer nodes separately. It removes only successfully registered nodes on failure. A failed cleanup retains its ownership bit for retry.
+
+Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_driver.py /path/to/Canopus`. This runs the actual Supervisor registration, file callbacks and descriptor validation against a two-node VFS model. It checks wrong identity, path collisions, partial rollback, cleanup retry, separate control and installer dispatch and SDK CMR1 slot, module and target matching. VFS calls and protocol handlers are test doubles. No active firmware wrappers, persistent registration, L2 service or production build are enabled.
+
 ## Native Manager
 
 The [app and page records](evidence/EVID-P67-4060-MANAGER-001.json) differ from the previous generation. Patch 0004 gives the exact target writable 84-byte apps, 168-byte pages, the line-aware identity guard and separate create/resume/pause/destroy slots. Offset 104 now handles pause. Signal and system-back slots remain unbound. Routing, launcher and notification APIs still require independent validation.

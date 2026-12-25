@@ -9,6 +9,6 @@ target=xiaomi-band-10-pro-4.103.060
   target/debug/canopus target generate "$target" --targets-dir targets --check
 )
 diff -ru "canopus/ports/$target/generated" "$upstream/targets/$target/generated"
-for suite in identity native relocations manager ridehr; do
+for suite in identity native relocations driver manager ridehr; do
   uv run --python 3.13 --with unicorn --with capstone --with pyelftools "tests/p67_$suite.py" "$upstream"
 done

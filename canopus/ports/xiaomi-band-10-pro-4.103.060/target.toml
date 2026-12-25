@@ -19,7 +19,7 @@ firmware_build = "CONBINE_LTALM078_T4.103.060"
 identity_terminator = "line"
 module_abi = 1
 relocation_profile = "p67-4060-thumb-rel-v1"
-revision = 3
+revision = 4
 capabilities = []
 
 # Verification constraints for local zero-import fixtures. Size limit unknown.

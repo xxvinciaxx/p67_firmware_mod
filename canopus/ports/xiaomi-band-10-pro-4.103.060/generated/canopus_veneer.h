@@ -3,13 +3,28 @@
  * target_id: xiaomi-band-10-pro-4.103.060
  * firmware : 4.103.060 (CONBINE_LTALM078_T4.103.060)
  * sha256   : b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f
- * revision : 3
- * input_digest: 41fd1c200008db86
+ * revision : 4
+ * input_digest: 3b0c5de38df75ffb
  */
 #ifndef CANOPUS_VENEER_XIAOMI_BAND_10_PRO_4_103_060_H
 #define CANOPUS_VENEER_XIAOMI_BAND_10_PRO_4_103_060_H
 
 #include <stdint.h>
+
+/* ---- recovered type layouts ---- */
+/* Explicit padding reproduces the exact recovered byte layout
+ * even when fields are sparse (e.g. launcher_order_record). */
+typedef struct file_operations file_operations;
+struct file_operations {
+    void * open; /* +0x0 */
+    void * close; /* +0x4 */
+    void * read; /* +0x8 */
+    void * write; /* +0xc */
+    uint8_t _pad_10[16];
+    void * readv; /* +0x20 */
+    void * writev; /* +0x24 */
+    uint8_t _tail[8];
+};
 
 /* ---- runtime identity guard ---- */
 static inline int canopus_identity_token_neq(const char *actual, const char *expected)
@@ -31,9 +46,16 @@ static inline int canopus_identity_guard(void)
 
 /* ---- typed veneers ---- */
 /* ---- excluded symbols ----
+ * close: restricted - not exported until context/ownership approved
+ * errno_location: restricted - not exported until context/ownership approved
  * insmod: restricted - not exported until context/ownership approved
  * modhandle: restricted - not exported until context/ownership approved
+ * open: restricted - not exported until context/ownership approved
+ * read: restricted - not exported until context/ownership approved
+ * register_driver: restricted - not exported until context/ownership approved
  * rmmod: restricted - not exported until context/ownership approved
+ * unregister_driver: restricted - not exported until context/ownership approved
+ * write: restricted - not exported until context/ownership approved
  */
 
 

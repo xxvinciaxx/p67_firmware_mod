@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "type_id": "xiaomi-band-10-pro-4.103.060.type.file_operations.v1",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "kind": "struct",
+  "name": "file_operations",
+  "size": 48,
+  "alignment": 4,
+  "fields": [
+    {
+      "name": "open",
+      "offset": 0,
+      "width": 4,
+      "signedness": "pointer",
+      "provenance": "4.103.060 VFS operation pointer load at 0x0ca2bb22"
+    },
+    {
+      "name": "close",
+      "offset": 4,
+      "width": 4,
+      "signedness": "pointer",
+      "provenance": "4.103.060 VFS operation pointer load at 0x0ca29d64"
+    },
+    {
+      "name": "read",
+      "offset": 8,
+      "width": 4,
+      "signedness": "pointer",
+      "provenance": "4.103.060 VFS operation pointer load at 0x0ca2c696"
+    },
+    {
+      "name": "write",
+      "offset": 12,
+      "width": 4,
+      "signedness": "pointer",
+      "provenance": "4.103.060 VFS operation pointer load at 0x0ca2dd9e"
+    },
+    {
+      "name": "readv",
+      "offset": 32,
+      "width": 4,
+      "signedness": "pointer",
+      "provenance": "4.103.060 VFS operation pointer load at 0x0ca2c660"
+    },
+    {
+      "name": "writev",
+      "offset": 36,
+      "width": 4,
+      "signedness": "pointer",
+      "provenance": "4.103.060 VFS operation pointer load at 0x0ca2dd42"
+    }
+  ],
+  "provenance": {
+    "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+    "evidence_ids": [
+      "EVID-P67-4060-DRIVER-001"
+    ],
+    "source": "p67cn .060 null and zero driver tables and VFS call sites"
+  }
+}
