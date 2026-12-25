@@ -51,7 +51,9 @@ def main():
         print("Legacy revision 8 uses the .043 baseline as a receipt key. Runtime requires .048.")
     patches = sorted((ROOT / "patches").glob("*.patch"))
     if args.native_060:
-        patches = [p for p in patches if p.name.startswith("0002-")]
+        patches = [p for p in patches if p.name.startswith(("0002-", "0004-"))]
+    else:
+        patches = [p for p in patches if not p.name.startswith("0004-")]
     subprocess.run(git + ["apply", "--check", *patches], check=True)
     subprocess.run(git + ["apply", *patches], check=True)
     shutil.copytree(src, staged)

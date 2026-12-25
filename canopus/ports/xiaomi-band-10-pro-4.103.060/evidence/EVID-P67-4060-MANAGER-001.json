@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-P67-4060-MANAGER-001",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+  "device": "not_probed",
+  "apps": [
+    {"name": "compass", "record": "0x0ceaec48", "id": 24},
+    {"name": "settings", "record": "0x0ceb4654", "id": 22},
+    {"name": "home", "record": "0x0ceb1454", "id": 16},
+    {"name": "sports", "record": "0x0ceba278", "id": 15}
+  ],
+  "compass_page": "0x0ceaece8",
+  "lifecycle": {"create": 84, "resume": 92, "pause": 104, "destroy": 112},
+  "observations": [
+    "Compass uses app table +36. Installer defaults bytes 23 and 24 in place before copying 84 bytes. The package pointer is at 12, app ID at 20, page registry at 60, flags at 76.",
+    "Page registration reads name at 16 and key at 20. Six adjacent pages starting at 0x0cead908 have stride 168. Create dispatch at 0x0c86d204 supplies the root from +56.",
+    "Compass callback strings independently identify the four slots. Signal and system back remain unassigned. Navigation arguments, UI ownership, timers, notification delivery and launcher calls are unverified."
+  ]
+}

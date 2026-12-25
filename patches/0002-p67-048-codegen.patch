@@ -20,7 +20,7 @@ index 91b8891..7fc6147 100644
      let family = pack
          .family
 diff --git a/tools/canopus-core/src/target_config.rs b/tools/canopus-core/src/target_config.rs
-index b9a145e..22a38f9 100644
+index b9a145e..cce7e92 100644
 --- a/tools/canopus-core/src/target_config.rs
 +++ b/tools/canopus-core/src/target_config.rs
 @@ -1084,6 +1084,10 @@ impl<'a> TargetConfigGen<'a> {
@@ -34,7 +34,17 @@ index b9a145e..22a38f9 100644
          // Stock modlib targets retain their established production contract. The
          // explicit completeness gate below covers custom-loader targets, whose
          // Supervisor embeds every firmware callable and allocator/MPU veneer.
-@@ -1136,7 +1140,12 @@ impl<'a> TargetConfigGen<'a> {
+@@ -1116,6 +1120,9 @@ impl<'a> TargetConfigGen<'a> {
+         let mut out = String::new();
+         out.push_str("#ifndef CANOPUS_TARGET_CONFIG_H\n#define CANOPUS_TARGET_CONFIG_H\n\n#include <stdint.h>\n\n");
+         out.push_str(&format!("#define CANOPUS_TARGET_ID \"{}\"\n#define CANOPUS_TARGET_DEVICE_MODEL \"{}\"\n#define CANOPUS_TARGET_FIRMWARE_VERSION \"{}\"\n#define CANOPUS_TARGET_FIRMWARE_BUILD \\\n    \"{}\"\n#define CANOPUS_SUP_PLATFORM_COMPLETE {}\n", self.pack.target_id, self.pack.device_model, self.pack.firmware_version, self.pack.firmware_build, u8::from(complete)));
++        if self.pack.target_id == "xiaomi-band-10-pro-4.103.060" {
++            out.push_str("#define CANOPUS_MGR_P67_4060 1\n");
++        }
+         if custom {
+             out.push_str("#define CANOPUS_SUP_CUSTOM_LOADER 1\n");
+         }
+@@ -1136,7 +1143,12 @@ impl<'a> TargetConfigGen<'a> {
              }
              self.emit(&mut out, FW_UI_INPUT, false);
              self.emit(&mut out, V8_TEXT_FONT, false);
