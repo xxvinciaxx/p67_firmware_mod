@@ -1,0 +1,30 @@
+# Offline identity work only. The loader and module ABI are unverified.
+schema = 1
+target_id = "xiaomi-band-10-pro-4.103.060"
+status = "frozen"
+family = "xiaomi-band-10-pro"
+device_family = "xiaomi-smart-band"
+device_model = "Xiaomi Band 10 Pro"
+board_revision = "p67cn"
+os_family = "nuttx-derived"
+architecture = "armv8-m.main"
+cpu = "cortex-m33"
+instruction_set = "thumb2"
+endianness = "little"
+float_abi = "soft"
+loader = "unverified-identity-only"
+firmware_sha256 = "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f"
+firmware_version = "4.103.060"
+firmware_build = "CONBINE_LTALM078_T4.103.060"
+identity_terminator = "line"
+module_abi = 1
+relocation_profile = "unverified"
+revision = 1
+capabilities = []
+
+[provenance]
+source_repo = "p67cn_4.103.060.bin / vela_ap.bin"
+source_findings = [
+  "Only the two LF-delimited build.prop tokens are modeled. No callable bindings.",
+  "Architecture and ABI fields are family assumptions pending hardware validation.",
+]

@@ -1,11 +1,11 @@
 #!/bin/sh
-args=""
-for a in "$@"; do
-  case "$a" in
-    --target=*) continue ;;
-    -Os) a="-O1" ;;
-    -ffunction-sections) continue ;;
+# Rotate only the original arguments. Preserve spaces and shell metacharacters.
+for arg in "$@"; do
+  shift
+  case "$arg" in
+    --target=*|-ffunction-sections) continue ;;
+    -Os) arg=-O1 ;;
   esac
-  args="$args '$a'"
+  set -- "$@" "$arg"
 done
-eval "exec arm-none-eabi-gcc $args -fno-aggressive-loop-optimizations"
+exec arm-none-eabi-gcc "$@" -fno-aggressive-loop-optimizations

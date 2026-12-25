@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-P67-4060-ID-001",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+  "ota_sha256": "722993fbfdef2fe96456fe026ca8a28310a4c701f9a3e6e0e63498fdf6f1e603",
+  "ap_bytes": 14757372,
+  "ap_base": "0x0c0c0000",
+  "device": "not_probed",
+  "mapping": "The Thumb load and branch at AP +0x10 use the literal 0x0c0c0015 at +0x64. This implies an XIP base of 0x0c0c0000 for the following instruction. Extending the mapping to build.prop is a static hypothesis.",
+  "properties": {
+    "ro.build.version": "0xd74cc1",
+    "ro.build.id": "0xd74d5f"
+  }
+}

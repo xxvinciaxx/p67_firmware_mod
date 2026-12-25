@@ -1,30 +1,31 @@
 # Xiaomi Smart Band 10 Pro (`p67cn`) — Canopus `3.101.048` Port, `ridehr` & Watchface Mod
 
-本仓库整理了小米手环 10 Pro (`p67cn`) 在原厂 HyperOS 3 (`3.101.048` / `CONBINE_LTALM078_T3.101.048_10291234`) 下的零刷机 / 纯内存热加载开发资料，包含：
+## 当前状态
 
-- **Canopus Supervisor `xiaomi-band-10-pro-3.101.048` 完整移植**（加密 L2 `0x43`、右滑返回 `0x4a`、禁用 Flash 开机持久化）
-- **`ridehr v1.2.1` 模块**：一键开启 BLE 心率广播 + 户外骑行 GO（支持从 Canopus 管理器或改造表盘快捷方式触发，正常左滑/右滑返回与结束运动无 Panic）
-- **原厂表盘快捷方式改造脚本与成品**：从 HyperOS 3 / HyperOS 4 固件解包「数据环岛」「流光数据」，将指南针 (`0x11870001`, `app_id = 0x18`) 改造为「一键骑行」图标并随机化表盘 ID（`3252304389`、`4570822997`）
-- **实机内存/符号探测工具链**：Lua 表盘探针、打包脚本与早期 `.ko` 原型
+| 固件 | 适用范围 |
+|---|---|
+| p67cn 3.101.048 | [RideHR 1.3.0 测试包](releases/p67_048_ridehr-1.3.0-legacy.zip)，供现有 rev 8 Canopus Supervisor 使用 |
+| p67cn 3.101.043 | 静态分析与原厂表盘资源基准 |
+| p67cn 4.103.060 | [仅离线身份校验](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md)，无可安装版本 |
 
-## 目录结构
+**禁止跨固件安装。** 新版已通过主机测试与构建校验，未经手环实测。rev 8 使用 .043 的 AP 摘要作为历史安装凭据，运行时仍检查 .048 版本和构建号。仓库没有 .048 完整 AP，无法独立验证其摘要。详见 [审查与移植记录](P67_REVIEW.md)。
 
-- `patches/`
-  - `0001-canopus-p67-3.101.048-manager-and-aeabi.patch`：相对上游 `AstralSightStudios/Canopus` (`e311190358104c6ae051d7ae0fe5ace09bfcbeed`) 的核心源码改动
-  - `UPSTREAM_BASE.txt`：上游仓库地址与基线提交哈希
-- `canopus/`
-  - `targets/xiaomi-band-10-pro-3.101.048/`：目标固件符号表、类型定义、生成头文件与逆向证据
-  - `modules/ridehr/`：`ridehr` 源码 (`src/ridehr.c`, `Canopus.toml`, `i18n/`) 及历史构建产物 (`dist/ridehr-1.0.0.canopus` .. `1.2.1.canopus`)
-  - `tools/gcc-arm-wrap.sh`：规避 GCC 12.2 `-Os` 循环误编译的编译包装脚本 (`-O1 -fno-aggressive-loop-optimizations`)
-- `probes/`
-  - `p67_probe/`：用于 `3.101.048` 实机内存扫描与验证的 Lua 表盘探针及打包脚本 (`p67_pack.py`)
-  - `p67_ridehr/`：早期独立 `.ko` 原型代码
-- `watchfaces/`
-  - `patch_p67_shortcuts.py`：原厂表盘 `sec[9]` 快捷方式替换与随机 ID 脚本
-  - `built/`：已构建好的安装器表盘与两款改造表盘 `.bin`
-- `releases/`：关键阶段的可直接安装压缩包
+### 使用 RideHR 1.3.0
 
-## 已验证的 `p67cn 3.101.048` 关键地址
+1. 解压测试包，在现有 .048 Canopus 中安装并启用模块。重启手环后重新启动 Canopus，确认管理器状态行显示 1.3.0。仅停用再启用不会热更新模块。Flash 开机持久化保持关闭。
+2. 可直接使用管理器或包内的 Lua 表盘。后者通过 `/dev/ridehr` 提交请求。广播状态表示已请求，实际 BLE 广播需在接收端确认。
+3. 默认保留指南针。使用旧版数据环岛或流光数据自行车图标时，可临时开启「替换指南针」。该设置只在本次运行有效，其他指南针入口也可能触发骑行。旧版 v2 压缩包中的模块为 1.2.0。
+4. 启动过程中关广播会取消后续导航。启动失败时仅回退本次启动所请求的广播。结束运动后请检查广播状态。
+
+## 目录
+
+- `patches/` 包含固定上游版本、管理器与 C 运行库补丁、目标生成器及回归测试补丁。
+- `canopus/` 包含 .048 目标、生成文件、模块源码和单独冻结的 .060 身份配置。
+- `probes/` 包含早期原型与 Lua 表盘源码，历史探针仅适用于对应版本。
+- `watchfaces/` 包含原厂快捷方式改造脚本和表盘。脚本直接读取已校验的 .043 OTA。
+- `releases/` 保留各历史版本与当前 .048 测试包。
+
+## 原移植记录的 `p67cn 3.101.048` 关键地址
 
 | 符号 / 用途 | 地址 |
 |---|---|
@@ -39,24 +40,33 @@
 | `ADDR_HRS_IPC_SEND` | `0x0CAA52ED` |
 | `canopus_fw_register_driver` / `unregister_driver` | `0x0C1AFF61` / `0x0C1B002D` |
 
-## 复现构建
+## 构建与测试
+
+从本仓库根目录执行。需要 Python 3.11+、Rust/Cargo、LLVM Clang、LLD 和 Lua。macOS 使用 Homebrew LLVM 时，将其 bin 目录放在 PATH 前面。准备脚本只接受干净的固定版本上游目录。
 
 ```bash
-git clone https://github.com/AstralSightStudios/Canopus.git
-cd Canopus
-git checkout e311190358104c6ae051d7ae0fe5ace09bfcbeed
-git apply /path/to/patches/0001-canopus-p67-3.101.048-manager-and-aeabi.patch
-cp -r /path/to/canopus/targets/xiaomi-band-10-pro-3.101.048 targets/
-cp -r /path/to/canopus/modules/ridehr modules/
-
-# 编译 ridehr 模块（务必使用包装脚本规避 GCC 12.2 -Os bug）
-CC=/path/to/canopus/tools/gcc-arm-wrap.sh LD=arm-none-eabi-ld \
-  cargo run -- build --module modules/ridehr --target xiaomi-band-10-pro-3.101.048
+git clone https://github.com/AstralSightStudios/Canopus.git ../Canopus-p67
+git -C ../Canopus-p67 checkout e311190358104c6ae051d7ae0fe5ace09bfcbeed
+python3 tools/prepare_p67.py ../Canopus-p67 --legacy-048
+(
+  cd ../Canopus-p67
+  CC=clang LD=ld.lld target/debug/canopus package --build --manifest modules/ridehr/Canopus.toml
+  target/debug/canopus package verify modules/ridehr/dist/ridehr-1.3.0.canopus
+  CANOPUS_TARGET=xiaomi-band-10-pro-3.101.048 CC=clang sh scripts/build_canopus_supervisor.sh
+)
+tests/run.sh ../Canopus-p67
+python3 probes/p67_probe/build_ridehr_wf.py --module ../Canopus-p67/modules/ridehr/dist/ridehr-1.3.0.canopus
+python3 watchfaces/patch_p67_shortcuts.py --output canopus/modules/ridehr/build/faces
 ```
+
+- 套件输出到 `canopus/modules/ridehr/build/suite/`。如使用 GCC 12.2，请用 `canopus/tools/gcc-arm-wrap.sh` 和 `arm-none-eabi-ld`，保留原有优化规避方案。
+- 若有可信完整的 .048 原始 AP，可在另一个干净副本中用 `--ap-048 /path/to/vela_ap.bin` 替换 `--legacy-048`。脚本检查机型和固件标识后生成 rev 9 的独立凭据。必须一起重建 Supervisor 和模块，不能与 rev 8 混用。历史符号证据不会自动升级。测试包打包脚本仅支持 rev 8。
+- 准备 HyperOS 4 离线目标时，在独立干净副本中使用 `--identity-060`。只生成并核对身份配置，构建 Supervisor 会被拒绝。运行 `uv run --python 3.13 --with unicorn tests/p67_identity.py` 验证 ARM 身份校验逻辑。
+- 已准备的 .048 上游副本可在 `scripts/tests` 下执行 `uv run --python 3.13 --with unicorn python -m unittest test_service_timer_pump test_module_page_back`。
 
 ## 固件包说明（单独分卷提供）
 
-> 注：`3.101.048` 未有公开独立 OTA 归档，本移植以 HyperOS 3 `3.101.043` 为静态分析基准并结合 `3.101.048` 实机内存探针校准全部符号；同时附带 HyperOS 4 最新固件 `4.103.060` 供后续升级逆向。
+请将以下 OTA 放入 `firmware/<版本号>/`，运行 `python3 tools/p67_inventory.py` 核对归档与 AP 摘要。下列 SHA-256 对应整个 OTA。
 
 - `p67cn_3.101.043.bin` (HyperOS 3 基准固件, 90,739,541 bytes)
   - SHA256: `a4ce8564778624f8287ea91015867dc1725b649fbc10f2c4fa4b6813af7bc4d9`

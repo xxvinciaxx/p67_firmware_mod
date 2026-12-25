@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-RIDEHR-048-DEVICE-001",
+  "target_id": "xiaomi-band-10-pro-3.101.048",
+  "question": "What evidence survives for the original RideHR device claims?",
+  "source": "Repository snapshot 80d95a2, README.md and probes/p67_ridehr/ridehr_048.c",
+  "reported_build": "CONBINE_LTALM078_T3.101.048_10291234",
+  "limitations": [
+    "Retrospective source index only. The original scan output and exact AP image are absent.",
+    "The seven all-zero symbol hashes are unknown. Other .043 provenance hashes describe the analysis baseline.",
+    "Existing device claims are inherited. No new on-device verification is asserted."
+  ]
+}
