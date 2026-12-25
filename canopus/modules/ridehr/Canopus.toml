@@ -1,0 +1,17 @@
+schema = 1
+
+[module]
+id = "ridehr"
+version = "1.2.1"
+version_code = 8
+kind = "target"
+language = "c"
+lifecycle = "removable"
+canopus_abi = "2"
+description = "One-tap BLE Heart Rate Broadcast + Outdoor Cycling with /dev/ridehr watchface trigger"
+
+[build]
+sources = ["src/ridehr.c"]
+
+[targets]
+include = ["xiaomi-band-10-pro-3.101.048"]

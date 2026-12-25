@@ -1,0 +1,40 @@
+diff --git a/manager/target/canopus_manager_target.c b/manager/target/canopus_manager_target.c
+index 6b094a0..11ca439 100644
+--- a/manager/target/canopus_manager_target.c
++++ b/manager/target/canopus_manager_target.c
+@@ -1195,7 +1195,8 @@ static uint16_t module_page_back_completed_phase(void)
+         strings_differ(CANOPUS_TARGET_ID, "xiaomi-band-11-4.100.230") == 0) {
+         return UINT16_C(0x48);
+     }
+-    if (strings_differ(CANOPUS_TARGET_ID, "xiaomi-band-10-pro-3.101.043") == 0) {
++    if (strings_differ(CANOPUS_TARGET_ID, "xiaomi-band-10-pro-3.101.043") == 0 ||
++        strings_differ(CANOPUS_TARGET_ID, "xiaomi-band-10-pro-3.101.048") == 0) {
+         return UINT16_C(0x4a);
+     }
+     return 0u;
+diff --git a/sdk/c/canopus_aeabi_mem.c b/sdk/c/canopus_aeabi_mem.c
+index f4ac951..3ce1c39 100644
+--- a/sdk/c/canopus_aeabi_mem.c
++++ b/sdk/c/canopus_aeabi_mem.c
+@@ -73,3 +73,21 @@ void __aeabi_memclr(void *dest, size_t n)
+ 
+ void __aeabi_memclr4(void *dest, size_t n) { __aeabi_memclr(dest, n); }
+ void __aeabi_memclr8(void *dest, size_t n) { __aeabi_memclr(dest, n); }
++
++void *memcpy(void *dest, const void *src, size_t n);
++void *memset(void *dest, int c, size_t n);
++
++void *memcpy(void *dest, const void *src, size_t n)
++{
++    volatile unsigned char *d = dest;
++    volatile const unsigned char *s = src;
++    while (n--) *d++ = *s++;
++    return dest;
++}
++
++void *memset(void *dest, int c, size_t n)
++{
++    volatile unsigned char *d = dest;
++    while (n--) *d++ = (unsigned char)c;
++    return dest;
++}

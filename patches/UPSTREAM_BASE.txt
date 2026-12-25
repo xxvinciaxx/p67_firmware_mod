@@ -1,0 +1,2 @@
+Upstream repo: https://github.com/AstralSightStudios/Canopus.git
+Base commit: e311190358104c6ae051d7ae0fe5ace09bfcbeed feat(q66): promote 4.100.211 l2cap_register_psm_handler to STATIC_RECOVERED (#9)

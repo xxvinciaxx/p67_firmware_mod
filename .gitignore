@@ -1,0 +1,6 @@
+# 固件大文件不直接进 Git，建议传到 GitHub Release
+firmware/**/*.bin
+*.pyc
+__pycache__/
+.DS_Store
+canopus/modules/*/build/

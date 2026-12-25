@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "symbol_id": "xiaomi-band-10-pro-3.101.048.ridehr.stop_hr_bc",
+  "target_id": "xiaomi-band-10-pro-3.101.048",
+  "name": "stop_hr_bc",
+  "kind": "function",
+  "instruction_set": "thumb",
+  "prototype": "void(void)",
+  "proof": {
+    "static": "confirmed",
+    "evidence_ids": [
+      "EVID-RIDEHR-048-DEVICE-001"
+    ],
+    "device": "proven"
+  },
+  "policy": "native-full-trust",
+  "status": "DEVICE_PROVEN",
+  "provenance": {
+    "firmware_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "source": "on-device /dev/ap scan + live hardware test on 3.101.048",
+    "evidence_ids": [
+      "EVID-RIDEHR-048-DEVICE-001"
+    ]
+  },
+  "entry_address": "0x0c565fc0",
+  "callable_address": "0x0c565fc1",
+  "approval_state": "APPROVED"
+}
