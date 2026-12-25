@@ -14,6 +14,14 @@ The [app and page records](evidence/EVID-P67-4060-MANAGER-001.json) differ from 
 
 Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_manager.py /path/to/Canopus` after staging. The test builds upstream Manager, UI, lifecycle and client sources for Cortex-M33. It verifies the AP records, five published pages, package ownership before and after install, failed and duplicate registration, the identity guard and nested routes under both resume/destroy orders. The registry, renderer, timer ticks, navigation, heap and launcher are modeled.
 
+## RideHR
+
+The [offline module](ridehr/ridehr_060.c) shares RideHR’s semantic UI with .048. It defers navigation through the Canopus timer service and passes a two-word event payload to a modeled sports controller. The [stock callback](evidence/EVID-P67-4060-RIDEHR-001.json) chooses the destination. Page 6 now opens sport settings. The settings HR code uses a 204-byte message and sport-end event `0x00160021`. No .048 message, router write, Compass replacement or watchface driver is included.
+
+Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_ridehr.py /path/to/Canopus`. This compiles the module with the pinned SDK and real semantic UI runtime. A model supplies file I/O, timers, rendering, sports launch and HR state. The test checks CMR1 publication, descriptor validity, cancellation, retries, rollback, preservation of an existing broadcast, synchronous pause and stale callbacks. One pass disables cycling and a second uses a synthetic sport type solely to test payload delivery. The actual cycling type and HR control bindings are unresolved.
+
+Run all four offline suites with `tests/run_060.sh /path/to/Canopus` after staging. Keep the source repository available for the shared UI, tests and local OTA files.
+
 ## Evidence
 
 The exact AP SHA-256 and offsets are in [the identity evidence](evidence/EVID-P67-4060-ID-001.json). The boot header suggests the same XIP base as p67 HyperOS 3. Extending that mapping to the embedded build.prop is a working assumption. The version and build ID have LF terminators. The customer version contains only a prefix. No .048 function, timer, HR or router address was imported.

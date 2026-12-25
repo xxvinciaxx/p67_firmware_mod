@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-P67-4060-RIDEHR-001",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+  "device": "not_probed",
+  "sport_callback": "0x0c76c8e8",
+  "watchface_event": 71,
+  "sports_pages": {
+    "home_list": "0x0cebb378",
+    "waiting": "0x0cebaf28",
+    "realtime": "0x0ceba480",
+    "setting_details": "0x0cebc420"
+  },
+  "hr_control": "0x00170015",
+  "hr_message_bytes": 204,
+  "sport_end": "0x00160021",
+  "observations": [
+    "Watchface callback reads an event pointer at +8 and two payload words. Type zero opens the sports list. For nonzero types the stock controller can choose waiting (3), realtime (5) or reject the request. Page 6 is setting_details.",
+    "Settings start and stop check bit 0 at context +12. They clear 204-byte messages before sending. The sports-end subscriber uses a separate callback slot. Do not assume that the flag confirms BLE advertising or that the subscriber guarantees cleanup.",
+    "Cycling type, payload context semantics, navigation result, lifetime, request ownership and end-of-ride delivery remain unverified. No callable addresses are approved."
+  ]
+}

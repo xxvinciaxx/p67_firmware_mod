@@ -46,7 +46,7 @@ def check_loader(ap):
 
 def check_registration(ap, checkout):
     code, entry = compile_guard(Path(__file__).with_suffix(".c").read_text(),
-                                [checkout.resolve() / "sdk/c"])
+                                [Path(__file__).resolve().parent, checkout.resolve() / "sdk/c"])
     for fd, written, closed, mismatch, expected in [
             (7, 40, 0, False, 0), (7, 40, -1, False, 0), (7, 39, 0, False, -1),
             (7, -1, 0, False, -1), (-1, 40, 0, False, -1), (7, 40, 0, True, -1)]:

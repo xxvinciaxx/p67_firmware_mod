@@ -6,7 +6,7 @@
 |---|---|
 | p67cn 3.101.048 | [RideHR 1.3.0 测试包](releases/p67_048_ridehr-1.3.0-legacy.zip)，供现有 rev 8 Canopus Supervisor 使用 |
 | p67cn 3.101.043 | 静态分析与原厂表盘资源基准 |
-| p67cn 4.103.060 | [原生加载器与 Manager 离线验证](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md)，无可安装版本 |
+| p67cn 4.103.060 | [原生加载器、Manager 与 RideHR 离线验证](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md)，无可安装版本 |
 
 **禁止跨固件安装。** 新版已通过主机测试与构建校验，未经手环实测。rev 8 使用 .043 的 AP 摘要作为历史安装凭据，运行时仍检查 .048 版本和构建号。仓库没有 .048 完整 AP，无法独立验证其摘要。详见 [审查与移植记录](P67_REVIEW.md)。
 
@@ -61,7 +61,7 @@ python3 watchfaces/patch_p67_shortcuts.py --output canopus/modules/ridehr/build/
 
 - 套件输出到 `canopus/modules/ridehr/build/suite/`。如使用 GCC 12.2，请用 `canopus/tools/gcc-arm-wrap.sh` 和 `arm-none-eabi-ld`，保留原有优化规避方案。
 - 若有可信完整的 .048 原始 AP，可在另一个干净副本中用 `--ap-048 /path/to/vela_ap.bin` 替换 `--legacy-048`。脚本检查机型和固件标识后生成 rev 9 的独立凭据。必须一起重建 Supervisor 和模块，不能与 rev 8 混用。历史符号证据不会自动升级。测试包打包脚本仅支持 rev 8。
-- 准备 HyperOS 4 离线目标时，在独立干净副本中使用 `--native-060`。目前离线验证原生加载器接口、Manager 页面与身份配置，构建 Supervisor 会被拒绝。运行 `uv run --python 3.13 --with unicorn tests/p67_identity.py` 验证 ARM 身份校验逻辑。
+- 准备 HyperOS 4 离线目标时，在独立干净副本中使用 `--native-060`。运行 `tests/run_060.sh ../Canopus-p67-060` 验证身份校验、原生加载器接口、Manager 页面及 RideHR。硬件调用仍由测试替身模拟，构建 Supervisor 会被拒绝。
 - 已准备的 .048 上游副本可在 `scripts/tests` 下执行 `uv run --python 3.13 --with unicorn python -m unittest test_service_timer_pump test_module_page_back`。
 
 ## 固件包说明（单独分卷提供）
