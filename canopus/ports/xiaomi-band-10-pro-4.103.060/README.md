@@ -44,6 +44,8 @@ From the repository root, run `python3 tools/p67_inventory.py` with both local O
 
 ## Remaining device work
 
-1. Independently verify the live mapping and firmware properties on a p67cn running the exact build. Validate whole-module linking, driver I/O, Supervisor receipt checks and safe unload on the exact build.
-2. Validate the Manager lifecycle, UI thread, timer delivery, `+116` (`0x4b`) back gestures, 112-byte notification struct, and teardown independently before enabling any capabilities. Keep boot persistence and L2 off.
-3. Verify the sports app (`outdoor_cycling = 6`) and broadcast interfaces (`0x2010c9c0`) independently. Recheck argument ownership, boot-time BT callback registration, cancellation and an already running broadcast. Preserve normal Compass behavior. The watchface tests validate only resources.
+Offline static audits and Capstone instruction assertions now cover the unload/VFS semantics, notification/page teardown, and RideHR/Compass isolation paths across all three tracks (`tests/p67_core.py`, `tests/p67_driver.py`, `tests/p67_manager.py`, `tests/p67_ridehr.py`), while keeping `"device": "not_probed"` everywhere. Follow [DEVICE_VALIDATION_RUNBOOK.md](DEVICE_VALIDATION_RUNBOOK.md) for the exact step-by-step on-device pass/fail criteria and safe rollback order:
+
+1. Independently verify the live mapping and firmware properties (`ro.build.version` / `ro.build.id` via `property_get`) on a p67cn running the exact build. Validate whole-module linking, driver I/O (`-EEXIST` collision and `inode_remove` unlink-before-`i_crefs` `-EBUSY` behavior), Supervisor receipt checks and safe `modlib_remove` unload on the exact build.
+2. Validate the Manager lifecycle, UI owner thread, `lv_timer_handler` delivery, `+116` (`0x4b`) back gestures, 112-byte notification struct (dual-path temporary-copy free and runtime `destroy_callback`), and page teardown independently before enabling any capabilities. Keep boot persistence and L2 off.
+3. Verify the sports app (`outdoor_cycling = 6`) and broadcast interfaces (`0x2010c9c0`) independently. Recheck argument ownership, cold-boot BT callback registration (`reg_bt_cb` idempotency), cancellation (`3 → 2 → 7` IPC) and an already running broadcast (`bit 0` no-op). Preserve normal Compass (`app_id = 24`) behavior. The watchface tests validate only resources.

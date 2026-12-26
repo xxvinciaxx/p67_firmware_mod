@@ -20,5 +20,30 @@
   "observations": [
     "Registration stores the table at inode +20 and private data at +32. Consecutive null and zero tables have a 48-byte stride.",
     "Vector operations at offsets 32 and 36 take priority. Leave both null for scalar read and write. Other slots remain opaque."
-  ]
+  ],
+  "static_audit": {
+    "helpers": {
+      "inode_reserve": "0x0ca13b9c",
+      "inode_remove": "0x0ca13950",
+      "vfs_lock": "0x0ca13128",
+      "vfs_unlock": "0x0ca13150",
+      "inode_free": "0x0ca131cc",
+      "unregister_precheck": "0x0ca2db28"
+    },
+    "inode_offsets": {
+      "i_crefs": 12,
+      "i_flags": 16,
+      "u_i_ops": 20,
+      "i_private": 32
+    },
+    "error_semantics": {
+      "register_collision": -17,
+      "unregister_open_fd": -16,
+      "unregister_unlinks_before_crefs_check": true
+    },
+    "fops_extra_slots_seen": {
+      "offset_28_null": "0x0c9f0655",
+      "offset_28_zero": "0x0c9f06e9"
+    }
+  }
 }

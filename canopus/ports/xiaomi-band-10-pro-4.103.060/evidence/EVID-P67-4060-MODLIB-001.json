@@ -36,5 +36,42 @@
     "NSH passes argv[1] and argv[2] to insert and treats NULL as failure. Removal resolves argv[1] to a non-null handle, then checks a signed status.",
     "Insert rejects missing arguments and duplicate names. The code at 0x0ca432bc indexes 40-byte section headers and 0x0ca43320 advances by 16-byte ELF symbols.",
     "For type 1 or 3 the paths through 0x0ca433de and 0x0ca433f8 call pointer arrays without setting up a context. No device evidence for relocation coverage, driver registration or unload safety."
-  ]
+  ],
+  "static_audit": {
+    "registry_head": "0x2012ff90",
+    "helpers": {
+      "registry_verify": "0x0ca42ccc",
+      "registry_del": "0x0ca42c5c",
+      "uninitialize": "0x0ca43434",
+      "free": "0x0ca5b720",
+      "undepend": "0x0ca430e0",
+      "lock": "0x0ca42c10",
+      "unlock": "0x0ca42c24",
+      "errno_location": "0x0ca439ec"
+    },
+    "module_s_offsets": {
+      "size": 164,
+      "name": 4,
+      "uninitializer": 100,
+      "uninit_arg": 104,
+      "textalloc": 116,
+      "dataalloc": 120,
+      "unified_alloc_flag": 124,
+      "textsize": 128,
+      "datasize": 132,
+      "dependents": 136,
+      "initarr": 148,
+      "ninitarr": 152,
+      "finiarr": 156,
+      "nfiniarr": 160
+    },
+    "unload_semantics": {
+      "busy_errno": 16,
+      "not_found_errno": 2,
+      "dup_errno": 17,
+      "finiarr_context_arg": false,
+      "aborts_on_negative_uninit": true,
+      "return_on_error": -1
+    }
+  }
 }

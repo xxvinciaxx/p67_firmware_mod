@@ -59,6 +59,21 @@ def check_ap(ap):
     for name, at in dict(open=0x0ca2bb22, close=0x0ca29d64, read=0x0ca2c696,
                          write=0x0ca2dd9e, readv=0x0ca2c660, writev=0x0ca2dd42).items():
         assert ins(at).mnemonic == "ldr" and ins(at).operands[1].mem.disp == offsets[name]
+    # Verify modlib_insert / modlib_remove safe-unload and driver VFS error/busy semantics
+    for at, mnemonic, op_str in (
+        (0x0ca433c0, "movs", "r3, #0x11"),
+        (0x0ca43436, "ldrb.w", "r4, [r0, #0x88]"),
+        (0x0ca434b2, "mvn", "r4, #0xf"),
+        (0x0ca43462, "blx", "r4"),
+        (0x0ca434fc, "rsbs", "r3, r4, #0"),
+        (0x0ca43500, "mov.w", "r4, #-1"),
+        (0x0ca033ca, "str.w", "r8, [r2, #0x14]"),
+        (0x0ca033d8, "str", "r6, [r2, #0x20]"),
+        (0x0ca13c74, "mvn", "r4, #0x10"),
+        (0x0ca13a38, "mvn", "r0, #0xf"),
+    ):
+        op = ins(at)
+        assert (op.mnemonic, op.op_str) == (mnemonic, op_str), (hex(at), op.mnemonic, op.op_str)
 
 
 def run(image, ap, mismatch):

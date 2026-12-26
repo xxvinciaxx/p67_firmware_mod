@@ -42,13 +42,14 @@
 
 ## `p67cn 4.103.060`（HyperOS 4）离线静态研究进展
 
-以下条目均通过 `.060` 固件反汇编、启动拷贝表与 XIP veneer 交叉核验恢复，证据文件严格保持 `"device": "not_probed"`，详见 [`.060` 端口说明](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md)：
+以下条目均通过 `.060` 固件反汇编、启动拷贝表与 XIP veneer 交叉核验恢复，证据文件严格保持 `"device": "not_probed"`，详见 [`.060` 端口说明](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md) 与 [三轨真机验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)：
 
 | 模块 / 主题 | 关键静默发现与覆盖范围 | 证据 / 补丁 |
 |---|---|---|
 | **启动热代码搬运** | `0x0c0c01a0` / `0x0c0c01e4` / `0x0c0c024c` 分别搬运 ITCM Block 1/2（LVGL 样式/事件热路径 `VMA = LMA - 0xbe4a5cc`）与 PSRAM Block 3（LVGL 核心/控件 `VMA = LMA + 0xfeebcd4`）；XIP `>= 0x0c19beac` 原地执行 | `EVID-P67-4060-CORE-001.json`、`tests/p67_core.py` |
 | **Native Manager** | 84B App / 168B Page，`+116 (0x74)` `on_signal` / `system-back`（相位 `0x4b`）；112B (`0x70`) 通知结构体（全 19 字段恢复，`start_reminder` `+101`）；`app_lookup`、`page_router` 与 1-arg launcher 包装器 | `EVID-P67-4060-MANAGER-001.json`、`patches/0004-p67-060-manager.patch` |
-| **RideHR** | `outdoor_cycling = 6`（`by://watch.sportmode/outdoor_riding`），`wf_launch_sport_cb` (`0x0c76c8e8`)，HR 广播上下文 `0x2010c9c0`（204B `0x00170015` IPC，运动结束事件 `0x00160021`） | `EVID-P67-4060-RIDEHR-001.json`、`tests/p67_ridehr.py` |
+| **Loader / Modlib / Driver** | `modlib_remove` 安全卸载（`dependents` `-EBUSY`、`uninitializer` 负值中止、`.text`/`.data` 释放与 `-1`/errno 约定）；`register_driver` `-EEXIST` 与 `inode_remove` 先 unlink 再检 `i_crefs` (`-EBUSY`) | `EVID-P67-4060-MODLIB-001.json`、`EVID-P67-4060-DRIVER-001.json`、`tests/p67_driver.py` |
+| **RideHR** | `outdoor_cycling = 6`（`by://watch.sportmode/outdoor_riding`），`wf_launch_sport_cb` 同步栈拷贝，HR 广播 `0x2010c9c0`（`reg_bt_cb` 幂等、bit0 保护、stop `3→2→7` IPC）与指南针 (`app_id=24`) 隔离 | `EVID-P67-4060-RIDEHR-001.json`、`tests/p67_ridehr.py` |
 | **Core OS / LVGL v9 / 字体** | NuttX VFS/堆/时间、libuv、`property_*`、`screen_*`、`wakelock_*`、`vibratord`，以及 66 个 LVGL v9 / LVX / UIKit 字体管理原语（含 54 项重定位 VMA 与 48 项 veneer 交叉验证） | `EVID-P67-4060-CORE-001.json`、`tests/p67_core.py` |
 
 ## 构建与测试

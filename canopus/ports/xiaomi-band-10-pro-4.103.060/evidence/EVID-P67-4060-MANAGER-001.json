@@ -88,25 +88,82 @@
     "size": 112,
     "copy_helper": "0x0c8a55ec",
     "fields": {
-      "message_id": { "offset": 0, "setter": "0x0c8a5c74" },
-      "repeat_count": { "offset": 8, "setter": "0x0c8a5c84" },
-      "title": { "offset": 12, "setter": "0x0c8a5c94" },
-      "source": { "offset": 16, "setter": "0x0c8a5ca4" },
-      "body": { "offset": 20, "setter": "0x0c8a5cb4" },
-      "auxiliary_text": { "offset": 24, "setter": "0x0c8a5ce4" },
-      "large_icon_path": { "offset": 32, "setter": "0x0c8a5cf4" },
-      "small_icon_path": { "offset": 36, "setter": "0x0c8a5d04" },
-      "extension_text_44": { "offset": 44, "setter": "0x0c8a5d7c" },
-      "timestamp": { "offset": 48, "setter": "0x0c8a5d14" },
-      "accent_rgb": { "offset": 60, "setter": "0x0c8a5d54" },
-      "action_callback": { "offset": 64, "setter": "0x0c8a5d24" },
-      "open_callback": { "offset": 80, "setter": "0x0c8a5d8c" },
-      "destroy_callback": { "offset": 84, "setter": "0x0c8a5d9c" },
-      "flags_92": { "offset": 92, "setter": "0x0c8a5ddc" },
-      "extension_96": { "offset": 96, "setter": "0x0c8a5dac" },
-      "start_reminder": { "offset": 101, "setter": "0x0c8a5d34" },
-      "flags_103": { "offset": 103, "setter": "0x0c8a5d44" },
-      "callback_data": { "offset": 104, "setter": "0x0c8a5d6c" }
+      "message_id": {
+        "offset": 0,
+        "setter": "0x0c8a5c74"
+      },
+      "repeat_count": {
+        "offset": 8,
+        "setter": "0x0c8a5c84"
+      },
+      "title": {
+        "offset": 12,
+        "setter": "0x0c8a5c94"
+      },
+      "source": {
+        "offset": 16,
+        "setter": "0x0c8a5ca4"
+      },
+      "body": {
+        "offset": 20,
+        "setter": "0x0c8a5cb4"
+      },
+      "auxiliary_text": {
+        "offset": 24,
+        "setter": "0x0c8a5ce4"
+      },
+      "large_icon_path": {
+        "offset": 32,
+        "setter": "0x0c8a5cf4"
+      },
+      "small_icon_path": {
+        "offset": 36,
+        "setter": "0x0c8a5d04"
+      },
+      "extension_text_44": {
+        "offset": 44,
+        "setter": "0x0c8a5d7c"
+      },
+      "timestamp": {
+        "offset": 48,
+        "setter": "0x0c8a5d14"
+      },
+      "accent_rgb": {
+        "offset": 60,
+        "setter": "0x0c8a5d54"
+      },
+      "action_callback": {
+        "offset": 64,
+        "setter": "0x0c8a5d24"
+      },
+      "open_callback": {
+        "offset": 80,
+        "setter": "0x0c8a5d8c"
+      },
+      "destroy_callback": {
+        "offset": 84,
+        "setter": "0x0c8a5d9c"
+      },
+      "flags_92": {
+        "offset": 92,
+        "setter": "0x0c8a5ddc"
+      },
+      "extension_96": {
+        "offset": 96,
+        "setter": "0x0c8a5dac"
+      },
+      "start_reminder": {
+        "offset": 101,
+        "setter": "0x0c8a5d34"
+      },
+      "flags_103": {
+        "offset": 103,
+        "setter": "0x0c8a5d44"
+      },
+      "callback_data": {
+        "offset": 104,
+        "setter": "0x0c8a5d6c"
+      }
     }
   },
   "observations": [
@@ -118,5 +175,33 @@
     "app_lookup (0x0c8a6d80, app_mgr_vtable 0x0cdffe28 +4) walks [0x200eb290] comparing [node+0x14] against app_id. launcher_add_app (0x0c6c9d0c) and launcher_del_app (0x0c6c9d88) are 1-arg wrappers around launcher_data_base_add_app/del_app (0x0c6c806c / 0x0c6c8108) that also refresh the launcher UI.",
     "page_router (0x200eaf20, ROM template 0x0cebfd48) exposes navigator vtable slots (+0x00 finish -> 0x0c86f268/0x0c86f19c taking uint32_t page_key or 0, +0x04 navigate, +0x08 navigate_app, +0x0c navigate_back). Unlike .043, activity_finish takes page_key rather than page descriptor*.",
     "lvx_notification_insert_message (0x0c8a5ed8) copies 112 bytes (0x70) via 0x0c8a55ec (up from 88 bytes on .043). Every field offset (+0x00..+0x68) is directly recovered from setters 0x0c8a5c74..0x0c8a5ddc and caller 0x0c660f4e..0x0c660fbe. All entries remain static-only (not_probed)."
-  ]
+  ],
+  "static_audit": {
+    "notification_insert_semantics": {
+      "null_guard_addr": "0x0c8a5ee0",
+      "copy_helper_fn": "0x0c8a55ec",
+      "insert_helper_fn": "0x0c8a5aa0",
+      "reminder_helper_fn": "0x0c8a5e0c",
+      "timer_schedule_fn": "0x0c280d80",
+      "timer_delay_ms": 500,
+      "frees_temp_copy_on_success": true,
+      "frees_temp_copy_on_failure": true,
+      "null_safe_icon_paths": true,
+      "return_on_failure": 0
+    },
+    "page_teardown_semantics": {
+      "on_pause_disp": "0x0c86dd6c",
+      "on_pause_slot_offset": 104,
+      "on_pause_state_byte": "0x12",
+      "on_ui_destroy_disp": "0x0c86d774",
+      "on_ui_destroy_slot_offset": 112,
+      "on_ui_destroy_root_field_offset": 56,
+      "on_ui_destroy_root_free_fn": "0x0c596868",
+      "on_signal_disp": "0x0c870116",
+      "on_signal_slot_offset": 116,
+      "activity_finish_impl": "0x0c86f19c",
+      "activity_finish_page_key_offset": 20,
+      "activity_finish_zero_closes_top": true
+    }
+  }
 }

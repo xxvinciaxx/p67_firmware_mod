@@ -55,5 +55,34 @@
       "send_sub": 6,
       "send_unsub": 7
     }
+  },
+  "compass_isolation": {
+    "compass_page": "0x0ceaece8",
+    "page_name": "main",
+    "app_id": 24,
+    "page_id": 0,
+    "sports_app_id": 15
+  },
+  "hr_broadcast_audit": {
+    "vtable_getter_fn": "0x0c731b68",
+    "dispatcher_fn": "0x0c7341d0",
+    "dispatcher_case_reg_bt_cb": 19,
+    "dispatcher_case_start": 21,
+    "reg_bt_cb_idempotent": true,
+    "bt_event_cb": "0x0c731731",
+    "bt_event_id": "0x15",
+    "flags_bits": {
+      "bit0": "requested",
+      "bit2": "cleared_with_0x00160055_on_stop",
+      "bit3": "bt_gatt_connected"
+    },
+    "stop_ipc_sequence": [
+      3,
+      2,
+      7
+    ],
+    "stop_cleanup_event": "0x00160055",
+    "ipc_wrapper_fn": "0x0c8f14e4",
+    "ipc_wrapper_bytes": 276
   }
 }

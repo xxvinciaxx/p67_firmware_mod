@@ -67,6 +67,12 @@ class CoreStaticChecks(unittest.TestCase):
         self.assertEqual(self.ins(0x0c390dba).op_str, "#0xc39024c")
         self.assertEqual(self.ins(0x0c5f81f2).op_str, "r0, [r0, #0x54]")
 
+    def test_property_get_and_build_prop_static(self):
+        # Static verification of property_get (0x0c54c894) and embedded build.prop tokens
+        self.assertEqual(int(self.doc["property_entries"]["property_get"], 16), 0x0c54c894)
+        self.assertIn(b"ro.build.version=" + PACK["firmware_version"].encode() + b"\n", self.ap)
+        self.assertIn(b"ro.build.id=" + PACK["firmware_build"].encode() + b"\n", self.ap)
+
 
 if __name__ == "__main__":
     unittest.main()

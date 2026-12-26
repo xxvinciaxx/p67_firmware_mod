@@ -124,6 +124,20 @@ class Manager(unittest.TestCase):
             (0x0c8a5d70, "r1, [r0, #0x68]"),
         ):
             self.assertEqual(ins(addr).op_str, expected_op)
+        # Verify notification null-guard/teardown, on_pause/on_ui_destroy/on_signal, and activity_finish
+        for addr, mnemonic, op_str in (
+            (0x0c8a5ee0, "cmp", "r0, #0"),
+            (0x0c8a5f42, "ldr", "r0, [r5, #0x20]"),
+            (0x0c8a5fe4, "ldr", "r0, [r5, #0x20]"),
+            (0x0c86dd6c, "ldr", "r2, [r3, #0x68]"),
+            (0x0c86dd76, "movs", "r3, #0x12"),
+            (0x0c86d774, "ldr", "r2, [r3, #0x70]"),
+            (0x0c86d77e, "ldr", "r0, [r6, #0x38]"),
+            (0x0c86f272, "b.w", "#0xc86f19c"),
+            (0x0c86f1d4, "ldr", "r3, [r0, #0x14]"),
+        ):
+            op = ins(addr)
+            self.assertEqual((op.mnemonic, op.op_str), (mnemonic, op_str), hex(addr))
 
     def test_install(self):
         for mode in ("new", "existing", "foreign", "collision", "failed", "wrong-build"):

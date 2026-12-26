@@ -71,6 +71,25 @@ def check_ap(ap):
     assert word(vrom + 8) == int(hr["sub_sport_end_fn"], 16) + 1
     assert word(vrom + 12) == int(hr["unsub_sport_end_fn"], 16) + 1
     assert word(vrom + 16) == int(hr["start_fn"], 16) + 1
+    # Verify wf_launch_sport_cb synchronous stack copy, HR broadcast state machine, and Compass isolation
+    for at, mnemonic, op_str in (
+        (0x0c76c8f6, "ldr", "r6, [r4]"),
+        (0x0c76c92c, "cbnz", "r6, #0xc76c940"),
+        (0x0c76c934, "ldr", "r3, [r3, #8]"),
+        (0x0c76c9be, "strh", "r2, [r7, #0x30]"),
+        (0x0c76c9c0, "ldr", "r3, [r3, #4]"),
+        (0x0c731974, "cbz", "r2, #0xc731978"),
+        (0x0c731980, "str", "r0, [r4]"),
+        (0x0c731a48, "ands", "r4, r1, #1"),
+        (0x0c731aa4, "orr", "r3, r3, #1"),
+        (0x0c731bc2, "bic", "ip, ip, #1"),
+    ):
+        op = ins(at)
+        assert (op.mnemonic, op.op_str) == (mnemonic, op_str), (hex(at), op.mnemonic, op.op_str)
+    compass = doc["compass_isolation"]
+    cpage = int(compass["compass_page"], 16)
+    assert string(word(cpage + 16)) == compass["page_name"]
+    assert word(cpage + 20) == (compass["app_id"] << 16) | compass["page_id"]
 
 
 def test_module(ap, checkout, cycling):
