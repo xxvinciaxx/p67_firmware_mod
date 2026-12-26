@@ -14,9 +14,9 @@ The [self-contained replay](DEVICE_VALIDATION_RUNBOOK.md#m1-self-contained-repla
 
 ## Supervisor mailbox test
 
-Run `uv run --python 3.13 --with unicorn tests/p67_mailbox.py /path/to/Canopus` after staging. The [C harness](../../../tests/p67_mailbox.c) links the pinned Supervisor, its protocol and control code for Cortex-M33. It calls the real in-memory device read and write handlers with a target-only platform table. No firmware, device nodes or hardware callbacks are present. The upstream host define disables boot integration.
+Run `uv run --python 3.13 --with unicorn tests/p67_mailbox.py /path/to/Canopus` after staging. The [C harness](../../../tests/p67_mailbox.c) links the pinned Supervisor, its protocol and control code for Cortex-M33. It runs the patched platform registration and both driver callback tables against a [two-node VFS model](../../../tests/p67_vfs_model.h). Only the test code executes. The AP is mapped as read-only data for the identity guard. The upstream host define disables boot integration and the L2 start hook is a no-op.
 
-The test checks the empty mailbox, a short read followed by a full read, and two successive local CPC2 `QUERY_DEVICE` requests. It compares all 320 bytes to [the data fixtures](../../../probes/p67_m1/replay.py). The second completed query carries a simulated prior load error of `-6`. This checks signed error handling independently of the query result. It does not attempt a module load.
+The test checks an initially empty mailbox and performs two local CPC2 `QUERY_DEVICE` exchanges. Each query closes the write handle, verifies that the installer endpoint rejects the query without consuming the control reply, and opens a fresh read handle. A short read must fail while leaving the full reply available. After both exchanges the test closes all handles, unregisters both paths and checks that neither reopens. It compares all 320 bytes to [the data fixtures](../../../probes/p67_m1/replay.py). The second completed query carries a simulated prior load error of `-6`. This checks signed error handling independently of the query result. It does not attempt a module load.
 
 ## Native loader
 

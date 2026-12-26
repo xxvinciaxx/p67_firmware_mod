@@ -69,7 +69,7 @@
 
 [Canopus Replay](watchfaces/built/p67_060_m1_replay.bin)（ID `979826040604`）已在手环上显示绿色 `REPLAY OK`，六项均为 `OK`。两个查询、正常应答和带历史错误的应答解析正确，过期请求 ID、截短应答和错误目标均被拒绝。无需重复传输。
 
-表盘仅包含一个 Lua 脚本，内嵌两组 CPC2 查询和应答样本。离线测试用 Cortex-M33 仿真执行实际 Supervisor 查询处理代码，逐字节核对全部 320 字节。表盘测试不访问文件或 shell，不携带原生模块。显示的版本号来自测试数据，`-6` 是模拟的历史错误。回放成功不代表已连接手环上的 Supervisor。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-self-contained-replay)
+表盘仅包含一个 Lua 脚本，内嵌两组 CPC2 查询和应答样本。离线测试在 Cortex-M33 仿真中通过模拟文件系统调用实际 Supervisor 驱动和查询处理代码，逐字节核对全部 320 字节，并检查控制与安装端点隔离及清理。表盘测试不访问文件或 shell，不携带原生模块。显示的版本号来自测试数据，`-6` 是模拟的历史错误。回放成功不代表已连接手环上的 Supervisor。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-self-contained-replay)
 
 ### M1 · 表盘传输实测结论
 

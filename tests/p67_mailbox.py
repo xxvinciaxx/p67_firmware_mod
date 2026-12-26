@@ -6,7 +6,7 @@ import tempfile
 
 import unicorn as uc
 from unicorn import arm_const as reg
-from p67_identity import PACK, ROOT
+from p67_identity import BASE, PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
 from replay import records
@@ -28,7 +28,8 @@ def compile_mailbox(checkout):
     with tempfile.TemporaryDirectory() as tmp:
         try:
             # HOST disables boot integration. The build still targets freestanding Thumb.
-            return build_image(Path(tmp), PACK["target_id"], ["-DCANOPUS_HOST=1"],
+            defines = ["-DCANOPUS_HOST=1", "-I" + str(ROOT / "tests")]
+            return build_image(Path(tmp), PACK["target_id"], defines,
                                "clang", "ld.lld", load_elf,
                                wrapper_source=Path(__file__).with_suffix(".c").read_text(),
                                exports=("exercise", "requests", "replies"), sources=sources)
@@ -39,7 +40,10 @@ def compile_mailbox(checkout):
 def run(checkout):
     blob, segments, symbols = compile_mailbox(checkout)
     cpu = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_MCLASS | uc.UC_MODE_THUMB)
-    # Only the linked test program and its stack are mapped. No AP or I/O.
+    # The real driver registration checks both identity strings before binding.
+    ap = read_ap(PACK["firmware_version"])
+    cpu.mem_map(BASE, (len(ap) + 4095) & ~4095, uc.UC_PROT_READ)
+    cpu.mem_write(BASE, ap)
     for kind, offset, addr, _, size, memsize, flags, _ in segments:
         if kind != 1 or not memsize:
             continue
@@ -65,7 +69,7 @@ def run(checkout):
             key = f"{name}{i+1}"
             actual = bytes(cpu.mem_read(symbols[symbol] + i * size, size))
             assert fixture[key] == actual, (key, actual.hex(), fixture[key].hex())
-    print(".060 Cortex-M33 Supervisor matched two CPC2 queries and replies (320 bytes)")
+    print(".060 Cortex-M33 Supervisor drivers matched both CPC2 exchanges and clean teardown (320 bytes)")
 
 
 if __name__ == "__main__":
