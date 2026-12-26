@@ -109,3 +109,22 @@ The owner reported yellow **STUB MATCH** on p67cn 4.103.060. The repository [Can
 The [script](../../../probes/p67_m1/loadlib.lua) verified the two exact build fields before making one negative call. The public function returned nil, the exact disabled-linking diagnostic and the `absent` tag. The [Lua 5.4.0 controls](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check) gave the same screen with dynamic linking disabled and `OPEN ERROR` with it enabled. No native library was supplied or executed.
 
 **M1 decision.** Treat `package.loadlib` as a disabled stub in the .060 watchface runtime. The fifth report established visibility only. This result closes that route for the current build. It does not test the separate NuttX module loader or invalidate preloaded LVGL. Keep the native target frozen. No repeat transfer is needed unless the firmware or supported interface changes.
+
+## M1 Lua built-ins · seventh report
+
+The owner reported the following startup snapshot for [Canopus Libs](../../../watchfaces/built/p67_060_m1_preload.bin) on p67cn 4.103.060. The repository package at `62474a0` has ID `979826040607` and SHA-256 `397d82ad1b38683d01cd669d0aa60ff8f5789914b4cc1f18420e57501c39baa9`. The transferred bytes were not independently hashed. The displayed firmware label is fixed at build time.
+
+| Module | PRELOAD | LOADED |
+|---|---|---|
+| lvgl | NO | YES |
+| string | NO | YES |
+| cjson | NO | NO |
+| lfs | NO | NO |
+| lsyslog | NO | NO |
+| luv | NO | NO |
+
+The [script](../../../probes/p67_m1/preload.lua) checked exactly these six names before its own LVGL import. The two controls already had truthy entries in `package.loaded`. None of the four optional libraries was visible in either public table. No optional module was imported. These observations cannot rule out other names or searchers.
+
+The [fifth report](#m1-lua-package--fifth-report) saw `Preload lvgl FUNC` on tap in a separate face after its UI import. These are separate runs. In both Lua 5.4.0 reference builds, starting with LVGL cached reproduced this seventh screen. Importing that cached mock UI left its preload entry nil. The cause of the difference between the two device reports is unresolved.
+
+**M1 decision.** No supported native loading interface emerged from these four optional libraries. The [sixth report](#m1-lua-loadlib--sixth-report) still rules out the public dynamic linker for this build. Keep native evidence unchanged. No repeat transfer is needed.

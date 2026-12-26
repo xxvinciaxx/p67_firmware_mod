@@ -13,9 +13,9 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ## M1 Lua built-ins at startup
 
-**Device result pending.** Confirm p67cn 4.103.060 in Settings. Transfer [Canopus Libs](../../../watchfaces/built/p67_060_m1_preload.bin), ID `979826040607`. Select it and photograph all six rows under **PRELOAD** and **LOADED**. No tap is needed. Restore your usual face afterwards. The firmware label is fixed at build time.
+**[Seventh device report](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report)** [Canopus Libs](../../../watchfaces/built/p67_060_m1_preload.bin), ID `979826040607`, showed **NO** for all six PRELOAD cells. Only `lvgl` and `string` showed **YES** in LOADED. No repeat transfer is needed. The firmware label is fixed at build time.
 
-The [single script](../../../probes/p67_m1/preload.lua) reads six fixed names before importing LVGL for display. The [fifth report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) saw an LVGL preload function after the UI import. This test separates the startup state from changes caused by that import. It never lists other names, imports optional libraries, inspects their functions, reads files or calls a shell or native loader.
+The [single script](../../../probes/p67_m1/preload.lua) reads six fixed names before importing LVGL for display. The [fifth report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) saw an LVGL preload function after the UI import. The reports came from different watchfaces, so they do not establish a before-and-after change within one Lua state. It never lists other names, imports optional libraries, inspects their functions, reads files or calls a shell or native loader.
 
 | Column | YES | NO | ? |
 |---|---|---|---|
@@ -32,7 +32,7 @@ The openVela [initializer](https://github.com/open-vela/nuttx-apps/blob/17304318
 
 The [optional comparison](../../../tests/p67_lua_builtins.py) uses a host compiler, the [pinned openVela apps tree](https://github.com/open-vela/nuttx-apps/tree/17304318047a5e98938d40e833252d4603a9c922) and the `src` directory from a Lua 5.4.0 `make generic` build. It checks the four registration names and compiles the upstream initializer and example with a minimal generated library list. Run `python3 tests/p67_lua_builtins.py /path/to/nuttx-apps /path/to/lua-5.4.0/src`.
 
-The [packaged UI tests](../../../tests/p67_preload.lua) cover six simulated cases in the regular suite. The [two-interpreter comparison](#m1-lua-loadlib-check) also checks the pre-import timing with a real Lua package table and a preloaded mock UI on both reference builds.
+The [packaged UI tests](../../../tests/p67_preload.lua) cover seven simulated cases in the regular suite, including all twelve reported cells. The [two-interpreter comparison](#m1-lua-loadlib-check) checks both preloaded and already cached mock UI states. The cached case reproduced the seventh report on both builds. The subsequent import left the preload entry nil.
 
 ## M1 NuttX access from a watchface
 

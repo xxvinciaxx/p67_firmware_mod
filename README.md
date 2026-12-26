@@ -59,7 +59,7 @@
 | 阶段 | 核心目标 | 当前状态 | 关键门槛 / 产出 |
 |---|---|---|---|
 | **M0 · 离线静态与仿真基准** | `.060` 固件身份校验、8 种 REL 重定位、Modlib/VFS、Manager（84B/168B/112B/`+116`）、RideHR（`outdoor_cycling=6` / `0x2010c9c0`）与启动热代码搬运（ITCM/PSRAM）静态证据与离线断言 | **已完成** | `tests/run_060.sh` 全绿、[`DEVICE_VALIDATION_RUNBOOK.md`](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md) 就绪 |
-| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | [六次表盘实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 确认文件身份、单脚本 CPC2 回放和 Lua 公开字段，表盘返回 `NO EXEC`、四次 `OPEN 2` 和 `STUB MATCH`，仍需受支持的原生测试入口 |
+| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | [七次表盘实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 确认文件身份、单脚本 CPC2 回放和 Lua 公开字段，表盘返回 `NO EXEC`、四次 `OPEN 2` 和 `STUB MATCH`，仍需受支持的原生测试入口 |
 | **M2 · 解冻 Target 与最小 Supervisor** | 根据 M1 实机日志批准 Modlib/Driver 符号 `callable_address`，解除 `target.toml` 冻结并重新运行 `canopus target generate` | 未开始 | 产出首个可在 `.060` 运行的内存态 Supervisor（boot persistence 与 L2 保持关闭） |
 | **M3 · Track 2（Native Manager 实机）** | 实测 Manager 注册、UI 所属线程与 `lv_timer_handler`（PSRAM VMA）投递同线程性、`+116`（`0x4b`）返回手势、112B 通知与页面 teardown | 未开始 | 确认无跨线程 LVGL 竞态、无内存/定时器泄漏 |
 | **M4 · Track 3（RideHR 实机）** | 实测指南针（`app_id=24`）隔离、冷启动 `[0x2010c9c0+0]` 回调状态、`outdoor_cycling=6` 跳转、真实 BLE `0x180D` 广播及取消/已有广播保护 | 未开始 | 产出 `.060` 可用的 RideHR `.canopus` 模块 |
@@ -73,7 +73,7 @@
 
 ### M1 · 表盘传输实测结论
 
-**待实测** [Canopus Libs](watchfaces/built/p67_060_m1_preload.bin)（ID `979826040607`）。在 p67cn 4.103.060 上选用表盘即可拍下 **PRELOAD** 和 **LOADED** 两列的六行结果，无需点击。表盘在导入 LVGL 前只检查六个固定名称，不加载可选模块。openVela 主机对照显示，内置 C 模块可能已加载但未出现在预加载表中。模块可见性不能证明支持加载外部原生代码。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-built-ins-at-startup)
+[Canopus Libs](watchfaces/built/p67_060_m1_preload.bin)（ID `979826040607`）实测启动时 **PRELOAD** 六项均为 `NO`，**LOADED** 仅 `lvgl` 和 `string` 为 `YES`。四个可选模块在两张公开表中均不可见。两次 LVGL 读数来自不同表盘，无法判定差异原因。未发现受支持的原生加载入口，无需重复传输。[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report)
 
 [原生模块接口核查](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-nuttx-access-from-a-watchface)显示，固件包含 NuttX 模块管理命令，但尚未找到仅通过表盘传输调用它们的受支持接口。离线复现中，手环 10 Pro 上游安装器在查询固件版本时就因缺少 shell 接口而停止。openVela 参考实现中的 `/proc/modules` 仅供读取状态。无需为此再传表盘。
 

@@ -6,7 +6,7 @@ local function forbidden()
     violations = violations + 1
     error("unexpected access")
 end
-local function check(pre, loaded, expected)
+local function check(pre, loaded, expected, cached)
     local imports, labels = 0, {}
     local lv = {HOR_RES=function() return 336 end, VER_RES=function() return 480 end,
         OPA=function() end, Font=function() end, FLAG={}, ALIGN={TOP_MID=1, TOP_LEFT=2}}
@@ -27,7 +27,11 @@ local function check(pre, loaded, expected)
     local pkg = {preload=guard(pre), loaded=guard(loaded)}
     if reference then
         assert(not package.loaded.lvgl and not package.preload.lvgl)
-        package.preload.lvgl = function() return lv end
+        if cached then
+            package.loaded.lvgl = lv
+        else
+            package.preload.lvgl = function() return lv end
+        end
         pkg = package
     end
     local env = setmetatable({type=type, ipairs=ipairs, pcall=pcall, package=pkg,
@@ -47,16 +51,25 @@ local function check(pre, loaded, expected)
         local actual = a.text.."/"..b.text
         assert(actual==expected[i], name.." "..actual.." expected "..expected[i])
     end
+    if reference then
+        assert(package.loaded.lvgl==lv)
+        -- Standard require returns the cached value without adding a preload entry.
+        assert((package.preload.lvgl==nil)==cached)
+        package.loaded.lvgl, package.preload.lvgl = nil, nil
+    end
     count=count+1
 end
 
 local base = {"YES/NO","NO/YES","NO/NO","NO/NO","NO/NO","NO/NO"}
+-- The seventh physical report saw these pairs before the UI import.
+local reported = {"NO/YES","NO/YES","NO/NO","NO/NO","NO/NO","NO/NO"}
 if reference then
-    check(nil,nil,base)
-    assert(package.loaded.lvgl)
-    print("Lua reference captured LVGL before import and string already loaded")
+    check(nil,nil,base,false)
+    check(nil,nil,reported,true)
+    print("Lua reference distinguished preloaded LVGL from the cached .060 snapshot")
     return
 end
+check({}, {lvgl={}, string=string}, reported)
 check({lvgl=forbidden}, {string=string}, base)
 check({lvgl=forbidden, cjson=forbidden, lsyslog=forbidden}, {lvgl={}, string={}, lfs={}, luv=true},
       {"YES/YES","NO/YES","YES/NO","NO/YES","YES/NO","NO/YES"})

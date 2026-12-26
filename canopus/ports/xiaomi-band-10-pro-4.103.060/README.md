@@ -4,7 +4,7 @@ The frozen target selects the stock NuttX modlib registration path. The overlay 
 
 ## M1 watchface result
 
-[Canopus Libs](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-built-ins-at-startup) records six public Lua entries before UI initialization. The host reference showed that a built-in C module can be loaded without appearing in the preload table. The band result is pending. Visibility alone cannot establish a supported native loading interface.
+The [seventh device report](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report) found `lvgl` and `string` already loaded. The four optional modules were absent from both public tables at startup. Both [reference builds](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-built-ins-at-startup) reproduced the snapshot with a cached UI. The earlier LVGL preload reading came from a separate run. M1 remains blocked on a supported native execution interface.
 
 The [NuttX interface review](DEVICE_VALIDATION_RUNBOOK.md#m1-nuttx-access-from-a-watchface) found no supported way to invoke the stock module loader from a transferred watchface. The pinned Band 10 Pro installer fails at version detection under the reported shell restrictions. The reference `/proc/modules` file only reports status.
 
