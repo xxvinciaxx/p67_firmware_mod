@@ -46,6 +46,24 @@ The single Lua resource does no I/O on activation. On tap it checks both fields 
 
 Rebuild with `python3 probes/p67_m1/build.py`. The offline suite compares the binary byte for byte and runs its extracted Lua with mocked I/O. A positive screen supplies only property and command-help evidence. It cannot attest the live AP hash, XIP mapping, module permissions, cache coherence or driver behavior. Keep the target frozen and require independent mapping evidence before 1.2.
 
+## M1 Band 11 compatibility
+
+**Do not transfer the Band 11 installer to p67cn.** Its [generated profile table](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-11/main.lua#L171-L244) covers six q66cn builds in the 4.100 series (.139, .155, .179, .188, .211 and .230). The directory README lists fewer versions. The generated entry and the corresponding target manifests agree.
+
+The [host test](../../../tests/p67_watchface.py) reads the checksum-verified p67cn OTA. It passes the stock `build.prop` text through the [isolated Lua selector](../../../tests/p67_watchface.lua) from the generated entry. Both fields parse correctly. Version `4.103.060` has no profile. All six matching Band 11 identities select their own target. Six changed build IDs and six duplicate build IDs fail. The harness supplies read-only fixture I/O and never runs recovery, installation or a native payload.
+
+| Requirement | Band 11 | p67cn .060 |
+|---|---|---|
+| Execution | The [installer](https://github.com/AstralSightStudios/Canopus/tree/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-11) relies on firmware-specific recovery of restricted shell access. | The watchface reported `NO EXEC` on tap. There is no documented p67cn watchface API for that recovery. |
+| Resources | The script reads a separate loader profile and target-specific files through `SCRIPT_PATH`. | Four ordinary opens returned `OPEN 2` on the Files face. An embedded Lua fixture removes that dependency for data replay only. |
+| Native format | [q66cn](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/targets/xiaomi-band-11-4.100.230/target.toml) uses a custom staged loader and `best1503-v1`. | The [frozen target](target.toml) models NuttX modlib and `p67-4060-thumb-rel-v1`. A shared Cortex-M33 CPU does not establish loader compatibility. |
+
+The same test finds 17 factory watchface packages in the .060 resource image. None contains a literal ELF header. Face `120917385439` contains the three Lua scripts. Each requires LVGL and passes a bundled image path to the renderer. None uses `io.open`. This shows how stock scripts reference images. It leaves ordinary file access and the set of available runtime APIs unresolved.
+
+The official openVela [Smart Band example](https://github.com/open-vela/docs/blob/0b6a71872d320444443103d74478334e37adbe28/en/demo/Smart_Band_Example.md) runs in an emulator. Its [native example](https://github.com/open-vela/docs/blob/0b6a71872d320444443103d74478334e37adbe28/en/app_dev/system_apps/hello_world/Hello_World.md) integrates an app into a system build. Neither documents a watchface-delivered native module on retail p67cn. Revisit Track 1 when a supported interface for this model and build documents how a transferred face can load and unload developer code, or when a separate supported native test channel becomes available.
+
+Run `python3 tests/p67_watchface.py /path/to/Canopus` with the pinned checkout and host Lua. The full .060 suite also runs this check. No hardware transfer is needed.
+
 ## M1 watchface ABI check
 
 ### What the transfer can test

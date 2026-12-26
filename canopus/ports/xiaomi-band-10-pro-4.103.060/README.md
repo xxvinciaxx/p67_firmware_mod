@@ -4,6 +4,8 @@ The frozen target selects the stock NuttX modlib registration path. The overlay 
 
 ## M1 watchface result
 
+The [Band 11 compatibility check](DEVICE_VALIDATION_RUNBOOK.md#m1-band-11-compatibility) confirms its six q66cn profiles exclude p67cn. The stock .060 property file parses successfully. The installer depends on firmware-specific shell recovery and a different loader. No supported native installation route through watchface transfer has been verified.
+
 The [first device report](M1_DEVICE_LOG.md) confirms Lua rendering, tap handling and both exact build fields from the file. The watchface lacks a callable `os.execute`. Live property queries, mapping and native loader checks remain open. The separate native evidence records still say `not_probed`.
 
 The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check) uses only built-in Lua functions to compare native byte order, integer widths and CMR1 encoding with the Cortex-M33 SDK test. The [second device report](M1_DEVICE_LOG.md) confirms all in-memory checks passed. The sample resource returned `READ ?`. Native execution remains untested.

@@ -1,0 +1,86 @@
+"""Compare the pinned Band 11 installer's identity gate with stock p67cn watchfaces."""
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tomllib
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from probes.p67_probe.p67_pack import MAGIC, read_block
+from tools.p67_inventory import verified_ota
+
+
+PACK = tomllib.loads((ROOT / "canopus/ports/xiaomi-band-10-pro-4.103.060/target.toml").read_text())
+
+
+def factory_faces(resource):
+    # ROMFS resource.bin has a 32-byte header including the padded filename.
+    faces = {}
+    for hit in re.finditer(rb"resource\.bin\x00", resource):
+        start = hit.start() + 16
+        size = struct.unpack_from(">I", resource, start - 24)[0]
+        face = resource[start:start + size]
+        assert len(face) == size and struct.unpack_from("<I", face)[0] == MAGIC
+        face_id = face[40:52].rstrip(b"\0").decode()
+        assert face_id.isdigit() and face_id not in faces
+        faces[face_id] = face
+    assert len(faces) == 17
+    assert all(b"\x7fELF" not in face for face in faces.values())
+    assert {key for key, face in faces.items() if b".lua" in face} == {"120917385439"}
+
+    # This Lua face uses 0xa0-byte style headers, unlike the two shortcut faces.
+    face = faces["120917385439"]
+    assert struct.unpack_from("<H", face, 0x1c)[0] == 6
+    scripts = []
+    for i in range(6):
+        style = 0xa8 + i * 0xa0
+        assert struct.unpack_from("<I", face, style)[0] == 0x80000000
+        count, table = struct.unpack_from("<II", face, style + 6 * 8)
+        assets = {}
+        for j in range(count):
+            offset, size = struct.unpack_from("<II", face, table + j * 16 + 8)
+            block = read_block(face, offset)
+            assert block["length"] == size and offset + size <= len(face)
+            assert block["name"] not in assets
+            assets[block["name"]] = block["data"]
+        for name, source in assets.items():
+            if not name.endswith(".lua"):
+                continue
+            scripts.append(name)
+            # Literal calls in these three pinned scripts, not a runtime API inventory.
+            code = re.sub(rb"--[^\n]*", b"", source)
+            assert re.findall(rb'\brequire\("([^"]+)"\)', code) == [b"lvgl"]
+            assert b"lvgl.Image(" in code and b"local fsRoot = SCRIPT_PATH" in code
+            assert b"io.open" not in code
+            image, = re.findall(rb'imgPath\("([^"]+)"\)', code)
+            assert assets[str(Path(name).with_name(image.decode()))]
+    assert scripts == [f"_lua/theme{i}/theme{i}.lua" for i in (1, 2, 3)]
+    print("p67 .060 factory resources: 17 faces, 3 Lua scripts with LVGL image assets")
+
+
+def band11(upstream, ap):
+    start = ap.index(b"build.prop\0") + 16
+    props = ap[start:ap.index(b"\0", start)].decode()
+    assert "ro.build.version=" + PACK["firmware_version"] in props.splitlines()
+    assert "ro.build.id=" + PACK["firmware_build"] in props.splitlines()
+    entry = upstream / "watchfaces/canopus-installer-prod/xiaomi-band-11/main.lua"
+    cases = []
+    for path in sorted((upstream / "targets").glob("xiaomi-band-11-*/target.toml")):
+        target = tomllib.loads(path.read_text())
+        assert target["board_revision"] == "q66cn" and PACK["board_revision"] == "p67cn"
+        assert target["loader"] != PACK["loader"]
+        assert target["relocation_profile"] != PACK["relocation_profile"]
+        assert target["target_id"] == path.parent.name
+        cases.extend(target[k] for k in ("firmware_version", "firmware_build",
+                                         "target_id", "firmware_sha256"))
+    assert len(cases) == 6 * 4
+    subprocess.run(["lua", Path(__file__).with_suffix(".lua"), entry, props, *cases], check=True)
+
+
+if __name__ == "__main__":
+    with zipfile.ZipFile(verified_ota(PACK["firmware_version"])) as ota:
+        band11(Path(sys.argv[1]), ota.read("vela_ap.bin"))
+        factory_faces(ota.read("vela_resource.bin"))
