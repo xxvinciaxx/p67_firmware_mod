@@ -40,8 +40,10 @@ I found no documented way to run a developer-supplied native module through the 
 | Band display transfer | Xiaomi documents customization of displays and widgets in its [Band 10 Pro FAQ](https://www.mi.com/uk/support/faq/details/KA-703579/). This is product guidance for a different region. The [p67cn report](M1_DEVICE_LOG.md) independently confirms Lua rendering and file reads on .060. Neither establishes a native extension API. |
 | Vela JavaScript apps | The IDE uses [RPK packages](https://iot.mi.com/vela/quickapp/en/tools/release/start.html). The [Chinese real-device debug guide](https://iot.mi.com/vela/quickapp/zh/tools/devicedebug/start.html) lists Xiaomi Watch S4 and a partner test setup. This requires a separate app channel. |
 | Existing Canopus installer | The [pinned Band 10 Pro installer](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-10-pro/src/main.lua) needs a callable shell interface. The original .060 face stopped before its first command. |
+| openVela native app tooling | The [VS Code guide, section 7](https://doc.openvela.com/document?id=849&language=cn&version=dev) builds a native app and runs it in a simulator terminal. This supports development on a configured image. The guide gives no stock p67cn watchface deployment procedure. |
+| QuickApp native extensions | The [Feature API](https://doc.openvela.com/document?id=1166&language=cn&version=dev) describes C/C++ integration with the JavaScript runtime. It does not specify a Lua watchface binding or a p67cn installation channel. |
 | Built-in Lua routines | The [Lua packing formats](https://www.lua.org/manual/5.3/manual.html#6.4.2) permit native byte order and C integer width checks if the band exposes them. Test support on the actual watchface. |
-| Cortex-M33 emulation | The repository executes the compiled SDK with modeled file I/O on the host. Only a 40-byte comparison sample with a zero descriptor is included alongside the Lua script. |
+| Cortex-M33 emulation | The repository executes the compiled SDK with modeled file I/O on the host. The ABI face includes a 40-byte sample with a zero descriptor. The separate [mailbox test](README.md#supervisor-mailbox-test) exercises real Supervisor query handling without a hardware backend. |
 
 ### Reproduce the separate data test
 

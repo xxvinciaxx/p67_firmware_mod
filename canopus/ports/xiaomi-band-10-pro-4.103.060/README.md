@@ -10,6 +10,12 @@ The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check)
 
 The [third device report](M1_DEVICE_LOG.md) shows `SAME /` and four `OPEN 2` results. The [file check](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check) could read the build properties but could not reopen its own script or either data file through `SCRIPT_PATH`. No further transfer of these faces is needed. M1 still needs a supported native execution interface.
 
+## Supervisor mailbox test
+
+Run `uv run --python 3.13 --with unicorn tests/p67_mailbox.py /path/to/Canopus` after staging. The [C harness](../../../tests/p67_mailbox.c) links the pinned Supervisor, its protocol and control code for Cortex-M33. It calls the real in-memory device read and write handlers with a target-only platform table. No firmware, device nodes or hardware callbacks are present. The upstream host define disables boot integration.
+
+The test checks the empty mailbox, a short read followed by a full read, and two successive local CPC2 `QUERY_DEVICE` requests. It compares all 320 bytes to [the data fixtures](../../../probes/p67_m1/replay.py). The second completed query carries a simulated prior load error of `-6`. This checks signed error handling independently of the query result. It does not attempt a module load.
+
 ## Native loader
 
 [NSH and modlib evidence](evidence/EVID-P67-4060-MODLIB-001.json) links both command records to their handlers and the insert, handle lookup and removal functions. The ELF32 section and symbol strides and two context-free constructor loops support testing the stock SDK path. They do not establish the supported relocations or a working Supervisor driver.
