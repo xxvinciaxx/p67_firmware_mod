@@ -59,6 +59,23 @@ The [stock OTA check](../../../tests/p67_watchface.py) finds the Lua 5.4.0 banne
 
 The [Lua module API](https://www.lua.org/manual/5.4/manual.html#6.3) allows `require` to return an already loaded or preloaded module. Successful LVGL rendering therefore says little about loading new modules. [Xiaomi's Vela features](https://iot.mi.com/vela/quickapp/zh/features/) describe JavaScript apps. I found no documented watchface contract for installing a developer C library on p67cn .060. Even an operational Lua C library loader would need a compatible library format and a supported resource path. The offline Canopus target models a separate NuttX kernel module interface.
 
+### Check the public Lua fields on the band
+
+**Hardware result pending.** Transfer only [Canopus Lua](../../../watchfaces/built/p67_060_m1_package.bin) to the p67cn running 4.103.060. Check the name and ID `979826040605` because the preview is shared. Select the face, tap **Check API** once, record the headline and six rows, then restore your usual face. The version under the headline labels the intended firmware. Check the actual build in Settings first.
+
+The [single script](../../../probes/p67_m1/package.lua) uses the same LVGL UI binding as Replay. It reads only public Lua fields on tap. It does not call a searcher, invoke a native loader, print a path, access files or issue commands. The [host tests](../../../tests/p67_package.lua) trap unexpected calls and exercise missing fields and repeated taps.
+
+| Display | Meaning |
+|---|---|
+| Lua version | Standard Lua major/minor version from `_VERSION`. |
+| package | Whether the public table is visible. |
+| loadlib | `FUNC` means a function is visible. The disabled stub also qualifies. |
+| cpath | `SET` or `EMPTY` describes the string. No path is displayed or searched. |
+| searchers | `TABLE` confirms the table type only. |
+| Preload lvgl | `FUNC` indicates a visible LVGL entry in `package.preload`. A cached module can still work without this entry. |
+
+All headlines are amber. `NO PACKAGE` or `NO LOADLIB` identifies a missing public field. `FIELDS ONLY` means a function is visible and native loading remains unverified. `CHECK ROWS` indicates a field error or unexpected type. `LUA ERROR` means the check failed. Rows use `NONE` for nil and `-` when a parent table was unavailable. No result authorizes a native module test.
+
 ## M1 Band 11 compatibility
 
 **Do not transfer the Band 11 installer to p67cn.** Its [generated profile table](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-11/main.lua#L171-L244) covers six q66cn builds in the 4.100 series (.139, .155, .179, .188, .211 and .230). The directory README lists fewer versions. The generated entry and the corresponding target manifests agree.

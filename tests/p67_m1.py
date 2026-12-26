@@ -1,4 +1,4 @@
-"""Run the three file-based watchfaces and the self-contained protocol replay."""
+"""Rebuild and run all five packaged .060 watchfaces."""
 from pathlib import Path
 import re
 import subprocess
@@ -8,7 +8,8 @@ import tempfile
 from p67_identity import PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
-from build import ABI_OUTPUT, FILES_OUTPUT, OUTPUT, REPLAY_OUTPUT, ENTRY, SAMPLE, PLAIN, build, contents
+from build import (ABI_OUTPUT, FILES_OUTPUT, OUTPUT, PACKAGE_OUTPUT, REPLAY_OUTPUT,
+                   ENTRY, SAMPLE, PLAIN, build, contents)
 from replay import records
 
 
@@ -61,4 +62,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert embedded == [fixtures[k] for k in ("query1", "query2", "reply1", "reply2")]
     lua.write_bytes(script)
     subprocess.run(["lua", Path(__file__).with_name("p67_replay.lua"), lua], cwd=empty, check=True)
+    assert not any(empty.iterdir())
+
+    script = build(path, "package")
+    assert path.read_bytes() == PACKAGE_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+    assert contents(path) == {ENTRY: script}
+    assert b"\x7fELF" not in path.read_bytes() and script.isascii()
+    lua.write_bytes(script)
+    subprocess.run(["lua", Path(__file__).with_name("p67_package.lua"), lua], cwd=empty, check=True)
     assert not any(empty.iterdir())
