@@ -171,7 +171,10 @@ class Manager(unittest.TestCase):
                         for i, page in enumerate(struct.unpack("<5I", cpu.mem_read(pages, 20))):
                             self.assertEqual(cpu.mem_read(page + 20, 4), struct.pack("<HH", i, 202))
                             live = [j for j in range(84, 168, 4) if any(cpu.mem_read(page+j, 4))]
-                            expected_live = [84, 92, 104, 112, 116] if i == 4 else [84, 92, 104, 112]
+                            # Manager page 3 hosts module UI. Page 4 is Device Info.
+                            expected_live = [84, 92, 104, 112]
+                            if i == 3:
+                                expected_live.append(116)
                             self.assertEqual(live, expected_live)
                     else:
                         self.assertEqual(arg, 202)
