@@ -40,6 +40,17 @@
 | `ADDR_HRS_IPC_SEND` | `0x0CAA52ED` |
 | `canopus_fw_register_driver` / `unregister_driver` | `0x0C1AFF61` / `0x0C1B002D` |
 
+## `p67cn 4.103.060`（HyperOS 4）离线静态研究进展
+
+以下条目均通过 `.060` 固件反汇编、启动拷贝表与 XIP veneer 交叉核验恢复，证据文件严格保持 `"device": "not_probed"`，详见 [`.060` 端口说明](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md)：
+
+| 模块 / 主题 | 关键静默发现与覆盖范围 | 证据 / 补丁 |
+|---|---|---|
+| **启动热代码搬运** | `0x0c0c01a0` / `0x0c0c01e4` / `0x0c0c024c` 分别搬运 ITCM Block 1/2（LVGL 样式/事件热路径 `VMA = LMA - 0xbe4a5cc`）与 PSRAM Block 3（LVGL 核心/控件 `VMA = LMA + 0xfeebcd4`）；XIP `>= 0x0c19beac` 原地执行 | `EVID-P67-4060-CORE-001.json`、`tests/p67_core.py` |
+| **Native Manager** | 84B App / 168B Page，`+116 (0x74)` `on_signal` / `system-back`（相位 `0x4b`）；112B (`0x70`) 通知结构体（全 19 字段恢复，`start_reminder` `+101`）；`app_lookup`、`page_router` 与 1-arg launcher 包装器 | `EVID-P67-4060-MANAGER-001.json`、`patches/0004-p67-060-manager.patch` |
+| **RideHR** | `outdoor_cycling = 6`（`by://watch.sportmode/outdoor_riding`），`wf_launch_sport_cb` (`0x0c76c8e8`)，HR 广播上下文 `0x2010c9c0`（204B `0x00170015` IPC，运动结束事件 `0x00160021`） | `EVID-P67-4060-RIDEHR-001.json`、`tests/p67_ridehr.py` |
+| **Core OS / LVGL v9 / 字体** | NuttX VFS/堆/时间、libuv、`property_*`、`screen_*`、`wakelock_*`、`vibratord`，以及 66 个 LVGL v9 / LVX / UIKit 字体管理原语（含 54 项重定位 VMA 与 48 项 veneer 交叉验证） | `EVID-P67-4060-CORE-001.json`、`tests/p67_core.py` |
+
 ## 构建与测试
 
 从本仓库根目录执行。需要 Python 3.11+、Rust/Cargo、LLVM Clang、LLD 和 Lua。macOS 使用 Homebrew LLVM 时，将其 bin 目录放在 PATH 前面。准备脚本只接受干净的固定版本上游目录。
@@ -61,7 +72,7 @@ python3 watchfaces/patch_p67_shortcuts.py --output canopus/modules/ridehr/build/
 
 - 套件输出到 `canopus/modules/ridehr/build/suite/`。如使用 GCC 12.2，请用 `canopus/tools/gcc-arm-wrap.sh` 和 `arm-none-eabi-ld`，保留原有优化规避方案。
 - 若有可信完整的 .048 原始 AP，可在另一个干净副本中用 `--ap-048 /path/to/vela_ap.bin` 替换 `--legacy-048`。脚本检查机型和固件标识后生成 rev 9 的独立凭据。必须一起重建 Supervisor 和模块，不能与 rev 8 混用。历史符号证据不会自动升级。测试包打包脚本仅支持 rev 8。
-- 准备 HyperOS 4 离线目标时，在独立干净副本中使用 `--native-060`。运行 `tests/run_060.sh ../Canopus-p67-060` 验证身份校验、原生加载器接口、Manager 页面及 RideHR。硬件调用仍由测试替身模拟，构建 Supervisor 会被拒绝。
+- 准备 HyperOS 4 离线目标时，在独立干净副本中使用 `--native-060`。运行 `tests/run_060.sh ../Canopus-p67-060` 验证身份校验、原生加载器接口、Manager 页面、RideHR 及启动重定位/LVGL 核心静态断言（`tests/p67_core.py`）。硬件调用仍由测试替身模拟，构建 Supervisor 会被拒绝。
 - 已准备的 .048 上游副本可在 `scripts/tests` 下执行 `uv run --python 3.13 --with unicorn python -m unittest test_service_timer_pump test_module_page_back`。
 
 ## 固件包说明（单独分卷提供）
@@ -72,3 +83,7 @@ python3 watchfaces/patch_p67_shortcuts.py --output canopus/modules/ridehr/build/
   - SHA256: `a4ce8564778624f8287ea91015867dc1725b649fbc10f2c4fa4b6813af7bc4d9`
 - `p67cn_4.103.060.bin` (HyperOS 4 最新固件, 111,812,378 bytes)
   - SHA256: `722993fbfdef2fe96456fe026ca8a28310a4c701f9a3e6e0e63498fdf6f1e603`
+
+## 许可证
+
+本项目采用 [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)，与上游 [AstralSightStudios/Canopus](https://github.com/AstralSightStudios/Canopus) 保持一致。
