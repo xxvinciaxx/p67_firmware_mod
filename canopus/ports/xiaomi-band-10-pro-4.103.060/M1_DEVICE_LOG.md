@@ -128,3 +128,18 @@ The [script](../../../probes/p67_m1/preload.lua) checked exactly these six names
 The [fifth report](#m1-lua-package--fifth-report) saw `Preload lvgl FUNC` on tap in a separate face after its UI import. These are separate runs. In both Lua 5.4.0 reference builds, starting with LVGL cached reproduced this seventh screen. Importing that cached mock UI left its preload entry nil. The cause of the difference between the two device reports is unresolved.
 
 **M1 decision.** No supported native loading interface emerged from these four optional libraries. The [sixth report](#m1-lua-loadlib--sixth-report) still rules out the public dynamic linker for this build. Keep native evidence unchanged. No repeat transfer is needed.
+
+## M1 LVGL import timing · eighth report
+
+The owner reported **NONE / SAME** remaining unchanged through **Tap** for [Canopus Timing](../../../watchfaces/built/p67_060_m1_lvgl_timing.bin) on p67cn 4.103.060. The repository package at `ce84a7b` has ID `979826040608` and SHA-256 `e8dd694d4013d32fcd3371b247bbf22b5b07778092c03056083f3fb0f1eb178e`. The transferred bytes were not independently hashed, and the two footer lines (`Loader data` and `Preload table`) were not separately transcribed.
+
+| Stage | PRELOAD | CACHE |
+|---|---|---|
+| Before | NONE | SAME |
+| After | NONE | SAME |
+| UI ready | NONE | SAME |
+| Tap | NONE | SAME |
+
+The [timing script](../../../probes/p67_m1/lvgl_timing.lua) sampled `package.preload.lvgl` and `package.loaded.lvgl` within a single watchface instance before and after `require("lvgl")`, after UI construction, and on tap. Consistent `NONE / SAME` across all four stages matches the pre-cached LVGL control in both Lua 5.4.0 reference builds (`Cached only`).
+
+**M1 watchface closeout.** All eight read-only watchface reports are now recorded. Watchface transfer on retail p67cn 4.103.060 provides no `os.execute`, no `package.loadlib` (disabled stub), no `io.open(SCRIPT_PATH .. ...)` resource access, and no optional NuttX Lua modules (`cjson`, `lfs`, `lsyslog`, `luv`). Separately, static inspection of the 46 registered Vela QuickApp `system.*` / `service.*` feature strings in the .060 AP found no shell, dynamic-linking, or NuttX `modlib` loader API. Keep the native target frozen and `"device": "not_probed"` until a supported native execution or debugging interface becomes available.

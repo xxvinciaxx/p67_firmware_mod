@@ -4,7 +4,7 @@ The frozen target selects the stock NuttX modlib registration path. The overlay 
 
 ## M1 watchface result
 
-[Canopus Timing](DEVICE_VALIDATION_RUNBOOK.md#m1-lvgl-import-timing) compares the LVGL preload entry and cached object before import, after import, after UI setup and on tap in a single run. Stock Lua 5.4.0 leaves the preload entry unchanged on a cache hit. The device result is pending.
+The [eighth device report](M1_DEVICE_LOG.md#m1-lvgl-import-timing--eighth-report) for [Canopus Timing](DEVICE_VALIDATION_RUNBOOK.md#m1-lvgl-import-timing) (ID `979826040608`) confirmed **NONE / SAME** through tap in a single run, matching pre-cached LVGL and closing out watchface-only M1 probing. Static inspection of the 46 Vela QuickApp `system.*` / `service.*` feature names in the .060 AP also found no shell or NuttX module loader interface. M1 remains blocked pending a supported native execution channel.
 
 The [seventh device report](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report) found `lvgl` and `string` already loaded. The four optional modules were absent from both public tables at startup. Both [reference builds](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-built-ins-at-startup) reproduced the snapshot with a cached UI. The earlier LVGL preload reading came from a separate run. M1 remains blocked on a supported native execution interface.
 

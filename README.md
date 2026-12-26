@@ -59,7 +59,7 @@
 | 阶段 | 核心目标 | 当前状态 | 关键门槛 / 产出 |
 |---|---|---|---|
 | **M0 · 离线静态与仿真基准** | `.060` 固件身份校验、8 种 REL 重定位、Modlib/VFS、Manager（84B/168B/112B/`+116`）、RideHR（`outdoor_cycling=6` / `0x2010c9c0`）与启动热代码搬运（ITCM/PSRAM）静态证据与离线断言 | **已完成** | `tests/run_060.sh` 全绿、[`DEVICE_VALIDATION_RUNBOOK.md`](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md) 就绪 |
-| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | [七次表盘实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 确认文件身份、单脚本 CPC2 回放和 Lua 公开字段，表盘返回 `NO EXEC`、四次 `OPEN 2` 和 `STUB MATCH`，仍需受支持的原生测试入口 |
+| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **受阻（待受支持原生入口）** | [七次表盘实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 确认文件身份、单脚本 CPC2 回放和 Lua 公开字段，表盘返回 `NO EXEC`、四次 `OPEN 2` 和 `STUB MATCH`，仍需受支持的原生测试入口 |
 | **M2 · 解冻 Target 与最小 Supervisor** | 根据 M1 实机日志批准 Modlib/Driver 符号 `callable_address`，解除 `target.toml` 冻结并重新运行 `canopus target generate` | 未开始 | 产出首个可在 `.060` 运行的内存态 Supervisor（boot persistence 与 L2 保持关闭） |
 | **M3 · Track 2（Native Manager 实机）** | 实测 Manager 注册、UI 所属线程与 `lv_timer_handler`（PSRAM VMA）投递同线程性、`+116`（`0x4b`）返回手势、112B 通知与页面 teardown | 未开始 | 确认无跨线程 LVGL 竞态、无内存/定时器泄漏 |
 | **M4 · Track 3（RideHR 实机）** | 实测指南针（`app_id=24`）隔离、冷启动 `[0x2010c9c0+0]` 回调状态、`outdoor_cycling=6` 跳转、真实 BLE `0x180D` 广播及取消/已有广播保护 | 未开始 | 产出 `.060` 可用的 RideHR `.canopus` 模块 |
@@ -73,7 +73,7 @@
 
 ### M1 · 表盘传输实测结论
 
-**待实测** · [Canopus Timing](watchfaces/built/p67_060_m1_lvgl_timing.bin)（ID `979826040608`）在同一次运行中记录导入 LVGL 前后、界面创建后和首次点击时的预加载项与缓存。标准 Lua 5.4.0 命中缓存时不会新增预加载项。确认手环为 p67cn 4.103.060 后传输，点击 **Capture tap**，显示 **Captured** 后拍下四行读数和下方两项。[判读说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lvgl-import-timing)
+[Canopus Timing](watchfaces/built/p67_060_m1_lvgl_timing.bin)（ID `979826040608`）实测点击后仍全程为 **`NONE / SAME`**，确认单实例下 LVGL 为预缓存态，八份表盘探测至此收口。同时静态核查 `.060` 固件内注册的 46 项 Vela 快应用 `system.*` / `service.*` 接口后，未发现任何 shell、动态链接或 NuttX `modlib` 加载能力。纯表盘与标准快应用（`.rpk`）通道均无法直接加载 Canopus 原生模块，无需继续传输探测表盘，M1 等待受支持的原生执行或调试通道。[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md#m1-lvgl-import-timing--eighth-report)
 
 [Canopus Libs](watchfaces/built/p67_060_m1_preload.bin)（ID `979826040607`）实测启动时 **PRELOAD** 六项均为 `NO`，**LOADED** 仅 `lvgl` 和 `string` 为 `YES`。四个可选模块在两张公开表中均不可见。两次 LVGL 读数来自不同表盘，无法判定差异原因。未发现受支持的原生加载入口，无需重复传输。[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report)
 

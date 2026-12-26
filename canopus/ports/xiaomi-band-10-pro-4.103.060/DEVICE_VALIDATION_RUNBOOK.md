@@ -13,7 +13,7 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ## M1 LVGL import timing
 
-**Awaiting device results.** The [fifth report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) saw `Preload lvgl FUNC` on tap after UI setup. The [seventh](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report) saw `NO / YES` before importing LVGL in a different watchface. Neither run observed a transition. [Lua 5.4 require](https://www.lua.org/manual/5.4/manual.html#pdf-require) checks the cache first. On a hit, [Lua 5.4.0](https://github.com/lua/lua/blob/v5.4.0/loadlib.c#L604-L614) returns the stored value without calling a searcher or adding a preload function.
+**[Eighth device report](M1_DEVICE_LOG.md#m1-lvgl-import-timing--eighth-report)** [Canopus Timing](../../../watchfaces/built/p67_060_m1_lvgl_timing.bin), ID `979826040608`, showed **NONE / SAME** through **Tap**, matching the pre-cached LVGL reference profile. No further watchface transfers are needed on this build. The [fifth report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) saw `Preload lvgl FUNC` on tap after UI setup in a separate launch. The [seventh](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report) saw `NO / YES` before importing LVGL in a different watchface. Neither run observed a transition. [Lua 5.4 require](https://www.lua.org/manual/5.4/manual.html#pdf-require) checks the cache first. On a hit, [Lua 5.4.0](https://github.com/lua/lua/blob/v5.4.0/loadlib.c#L604-L614) returns the stored value without calling a searcher or adding a preload function.
 
 1. Confirm p67cn and 4.103.060 in Settings. The watchface header is a build label.
 2. Transfer [Canopus Timing](../../../watchfaces/built/p67_060_m1_lvgl_timing.bin), ID `979826040608`. Check the name because the preview is shared with earlier faces.
@@ -74,7 +74,7 @@ The [packaged UI tests](../../../tests/p67_preload.lua) cover seven simulated ca
 
 ### Xiaomi watchface actions and app routing
 
-Xiaomi describes [Band 10 Pro watchface shortcuts](https://www.mi.com/uk/support/faq/details/KA-703579/) for opening existing features. The [Vela JS router](https://iot.mi.com/vela/quickapp/en/features/basic/router.html) navigates pages within a JS app. The [device debugging guide](https://iot.mi.com/vela/quickapp/zh/tools/devicedebug/start.html) describes a separate partner workflow for Watch S4. None of these documents provides a p67cn watchface API for registering, starting or unloading a supplied native module. With only watchface transfer available, Track 1 remains blocked.
+Xiaomi describes [Band 10 Pro watchface shortcuts](https://www.mi.com/uk/support/faq/details/KA-703579/) for opening existing features. The [Vela JS router](https://iot.mi.com/vela/quickapp/en/features/basic/router.html) navigates pages within a JS app. The [device debugging guide](https://iot.mi.com/vela/quickapp/zh/tools/devicedebug/start.html) describes a separate partner workflow for Watch S4. Static inspection of the 46 registered Vela QuickApp `system.*` / `service.*` feature strings in the .060 AP (`system.app`, `system.router`, `system.file`, `system.interconnect`, `system.sensor`, `service.health`, etc.) likewise found no shell, dynamic-linking, or NuttX `modlib` loader API. Neither watchface transfer nor standard QuickApp (`.rpk`) installation provides a supported API for registering, starting or unloading a supplied native module; Track 1 remains blocked pending a supported native interface.
 
 ### Offline checks
 
