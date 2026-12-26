@@ -92,3 +92,20 @@ The owner reported yellow **FIELDS ONLY** on p67cn .060. The repository [Canopus
 The script saw a nonempty C search path string and a function in `package.preload.lvgl`. The latter can explain why the watchface can use LVGL without loading any library from a file. The test did not determine how LVGL was actually resolved. It did not call `package.loadlib` or inspect any path contents.
 
 Both [Lua 5.4.0 reference builds](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support) reproduced this exact screen using their own package tables with a preloaded UI mock. The result cannot distinguish enabled and disabled dynamic linking. No further transfer of this diagnostic is needed on the same build. M1 remains blocked on a supported native execution interface.
+
+## M1 Lua loadlib · sixth report
+
+The owner reported yellow **STUB MATCH** on p67cn 4.103.060. The repository [Canopus Link](../../../watchfaces/built/p67_060_m1_loadlib.bin) at `64883b1` has ID `979826040606` and SHA-256 `2a70b67dec007709aa0bf23a31ecfa7a6bb22b139a6d83bf01ffea77aa5ed375`. The transferred bytes were not independently hashed.
+
+| Row | Reported |
+|---|---|
+| build.prop | OK |
+| Lua version | Lua 5.4 |
+| loadlib | FUNC |
+| Result | NIL |
+| Error tag | ABSENT |
+| Stub text | MATCH |
+
+The [script](../../../probes/p67_m1/loadlib.lua) verified the two exact build fields before making one negative call. The public function returned nil, the exact disabled-linking diagnostic and the `absent` tag. The [Lua 5.4.0 controls](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check) gave the same screen with dynamic linking disabled and `OPEN ERROR` with it enabled. No native library was supplied or executed.
+
+**M1 decision.** Treat `package.loadlib` as a disabled stub in the .060 watchface runtime. The fifth report established visibility only. This result closes that route for the current build. It does not test the separate NuttX module loader or invalidate preloaded LVGL. Keep the native target frozen. No repeat transfer is needed unless the firmware or supported interface changes.

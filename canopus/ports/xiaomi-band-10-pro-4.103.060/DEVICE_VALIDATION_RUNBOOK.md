@@ -48,7 +48,7 @@ Rebuild with `python3 probes/p67_m1/build.py`. The offline suite compares the bi
 
 ## M1 Lua loadlib check
 
-**Device result pending.** Confirm p67cn 4.103.060 in Settings. Transfer [Canopus Link](../../../watchfaces/built/p67_060_m1_loadlib.bin), ID `979826040606`. The preview is shared, so check the name and ID. Tap **Check once**, record the headline and six rows, then restore your usual face. No other transfer is required. The package SHA-256 is `2a70b67dec007709aa0bf23a31ecfa7a6bb22b139a6d83bf01ffea77aa5ed375`.
+**Closed on .060.** The [sixth device report](M1_DEVICE_LOG.md#m1-lua-loadlib--sixth-report) for [Canopus Link](../../../watchfaces/built/p67_060_m1_loadlib.bin), ID `979826040606`, showed yellow `STUB MATCH`. All six rows matched the reference with dynamic linking disabled. Exclude `package.loadlib` from the .060 watchface installation plan. No repeat transfer is needed. Track 1 still requires a supported native interface.
 
 The [script](../../../probes/p67_m1/loadlib.lua) reads and closes the build properties file and checks both exact identity fields and Lua 5.4. It then makes one protected call to the public `package.loadlib` function with a deliberately impossible filename beneath that regular file. There is no library in the package. The diagnostic never calls a returned function, searches for libraries, displays raw paths or errors, writes files or uses a shell. Repeated taps on the same instance do nothing.
 
@@ -61,7 +61,7 @@ The [script](../../../probes/p67_m1/loadlib.lua) reads and closes the build prop
 
 All headlines are amber. The first three expected rows are `OK`, `Lua 5.4` and `FUNC`. A `FILE STOP`, `LUA STOP` or `NO LOADLIB` skips the call. `LUA ERROR` indicates an exception outside the protected API call. A protected Lua call catches Lua errors only. This check cannot establish support for native Canopus modules or change Track 1 approval.
 
-The [host harness](../../../tests/p67_loadlib.lua) runs 19 scenarios in the regular suite. With the two [reference builds](#m1-lua-package-support) it also forwards the fixed negative test to each interpreter's own package API. The extracted script showed `STUB MATCH` on the generic build and `OPEN ERROR` on the build with dynamic linking. Reproduce from the repository root with the paths to those two host interpreters in that order.
+The [host harness](../../../tests/p67_loadlib.lua) runs 20 scenarios, including a one-character change to the diagnostic that must fail the exact match. With the two [reference builds](#m1-lua-package-support) it also forwards the fixed negative test to each interpreter's own package API. The extracted script showed `STUB MATCH` on the generic build and `OPEN ERROR` on the build with dynamic linking. Reproduce from the repository root with the paths to those two host interpreters in that order.
 
 ```sh
 uv run --python 3.13 --with unicorn tests/p67_m1.py --lua54-reference /path/to/generic/src/lua /path/to/dlopen/src/lua

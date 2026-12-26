@@ -4,7 +4,7 @@ The frozen target selects the stock NuttX modlib registration path. The overlay 
 
 ## M1 watchface result
 
-[Canopus Link](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check) distinguishes the two Lua reference builds using a fixed missing file. It contains no native library. The .060 device result is pending.
+The [sixth device report](M1_DEVICE_LOG.md#m1-lua-loadlib--sixth-report) showed yellow `STUB MATCH` with `NIL / ABSENT / MATCH`. The watchface's `package.loadlib` behaves like the [disabled Lua 5.4.0 reference](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check). That rules it out for M1 on this build. The separate NuttX module loader remains untested on hardware.
 
 The [Lua package comparison](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support) found the standard disabled-linker diagnostic in the .060 AP. Two host builds of Lua 5.4.0 expose identical package field types with and without dynamic linking. Field visibility alone cannot establish native loading support. The [fifth device report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) showed yellow `FIELDS ONLY`. Both [host builds](DEVICE_VALIDATION_RUNBOOK.md#check-the-public-lua-fields-on-the-band) reproduced every row with LVGL preloaded.
 

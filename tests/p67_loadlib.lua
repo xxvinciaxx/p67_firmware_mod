@@ -3,7 +3,7 @@ local source, props, reference = arg[1], arg[2], arg[3]
 local disabled = "dynamic libraries not enabled; check your Lua installation"
 local count = 0
 local function check(opt, headline, rows)
-    local tap, state, cells = nil, nil, {}
+    local tap, state, cells, labels = nil, nil, {}, {}
     local opens, closes, calls, violations = 0, 0, 0, 0
     local function forbidden()
         violations = violations + 1
@@ -11,13 +11,14 @@ local function check(opt, headline, rows)
     end
     local function noop() end
     local lv = {HOR_RES=function() return 336 end, VER_RES=function() return 480 end,
-        OPA=noop, Font=noop, FLAG={}, ALIGN={TOP_RIGHT=3}}
+        OPA=noop, Font=noop, FLAG={}, ALIGN={TOP_LEFT=2, TOP_RIGHT=3}}
     function lv.Object()
         return {clear_flag=noop, add_flag=noop, onClicked=function(_, fn) tap=fn end}
     end
     function lv.Label(_, args)
         local obj = {set=function(self, attr) self.text,self.color=attr.text,attr.text_color end}
         if args.text=="Link check" then state=obj end
+        if args.align.type==2 then labels[#labels+1]=args.text end
         if args.align.type==3 then cells[#cells+1]=obj end
         return obj
     end
@@ -50,6 +51,7 @@ local function check(opt, headline, rows)
         {__index=forbidden, __newindex=forbidden})
     assert(loadfile(source, "t", env))()
     assert(tap and state and #cells==6 and opens==0 and calls==0 and violations==0)
+    assert(table.concat(labels,"|")=="build.prop|Lua version|loadlib|Result|Error tag|Stub text")
     tap()
     tap()
     assert(opens==1 and closes==(opt.noFile and 0 or 1) and violations==0)
@@ -64,6 +66,7 @@ local function check(opt, headline, rows)
     end
     count = count + 1
 end
+-- The sixth .060 report matched the generic reference down to the final three rows.
 local stub, ordinary = "NIL|ABSENT|MATCH", "NIL|OPEN|DIFF"
 if reference then
     assert(_VERSION=="Lua 5.4" and (reference=="absent" or reference=="open"))
@@ -75,6 +78,7 @@ end
 check({}, "STUB MATCH", stub)
 check({reply=function() return nil,"missing","open" end}, "OPEN ERROR", ordinary)
 check({reply=function() return nil,disabled,"open" end}, "CHECK ROWS", "NIL|OPEN|MATCH")
+check({reply=function() return nil,disabled.."!","absent" end}, "CHECK ROWS", "NIL|ABSENT|DIFF")
 check({reply=function() return nil,"other","absent" end}, "CHECK ROWS", "NIL|ABSENT|DIFF")
 check({reply=function() return nil,disabled end}, "CHECK ROWS", "NIL|OTHER|MATCH")
 check({reply=function() return nil,nil,"open" end}, "CHECK ROWS", "NIL|OPEN|N/A")
