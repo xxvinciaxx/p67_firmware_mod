@@ -2,6 +2,10 @@
 
 The frozen target selects the stock NuttX modlib registration path. The overlay keeps platform completeness at zero and emits no firmware call wrappers. The offline relocation profile disables autoload. Module installation and production approval remain pending.
 
+## M1 watchface result
+
+The [first device report](M1_DEVICE_LOG.md) confirms Lua rendering, tap handling and both exact build fields from the file. The watchface lacks a callable `os.execute`. Live property queries, mapping and native loader checks remain open. The separate native evidence records still say `not_probed`.
+
 ## Native loader
 
 [NSH and modlib evidence](evidence/EVID-P67-4060-MODLIB-001.json) links both command records to their handlers and the insert, handle lookup and removal functions. The ELF32 section and symbol strides and two context-free constructor loops support testing the stock SDK path. They do not establish the supported relocations or a working Supervisor driver.

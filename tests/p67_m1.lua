@@ -52,13 +52,20 @@ local function check(expected, calls, opt)
         return true
     end
     if opt.noio then env.io=nil end
-    if opt.noexec then env.os=nil end
+    if opt.noos then env.os=nil end
+    if opt.noexec then env.os.execute=nil end
+    if opt.stub then env.os.execute=false end
     if opt.noclean then env.os.remove=nil end
     assert(loadfile(source, "t", env))()
     assert(click and opens==0 and runs==0)
     click()
     assert(state.text==expected and runs==calls, expected.." got "..state.text.." calls "..runs)
     assert(opt.cleanup or scratch==opt.stale)
+    if expected=="NO EXEC" then
+        -- Reproduce the physical M1.0 screen. Only build.prop was opened.
+        assert(opens==1 and #rows==6 and rows[1].text=="OK")
+        for i=2,6 do assert(rows[i].text=="-") end
+    end
     if expected=="HELP OK" then
         for i, row in ipairs(rows) do
             assert(row.text==(i==3 and version or i==1 and opt.props=="absent" and "N/A" or "OK"))
@@ -79,7 +86,9 @@ check("FILE STOP",0,{props=props.."ro.build.id="..build.."\n"})
 check("FILE STOP",0,{props=props:gsub("ro.build.id=","ro.build.customer_version=")})
 check("FILE STOP",0,{props=props..string.rep(" ",4097)})
 check("NO IO",0,{noio=true})
+check("NO EXEC",0,{noos=true})
 check("NO EXEC",0,{noexec=true})
+check("NO EXEC",0,{stub=true})
 check("NO CLEAN",0,{noclean=true})
 check("TEMP",0,{stale="CANOPUS_M1"})
 check("TEMP",0,{denied=true})

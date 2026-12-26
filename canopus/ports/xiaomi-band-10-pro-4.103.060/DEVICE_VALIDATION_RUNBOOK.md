@@ -13,6 +13,8 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ## M1.0 Watchface preflight
 
+**[First hardware result](M1_DEVICE_LOG.md)** on .060 was `build.prop OK` with `NO EXEC`. File identity passed. The watchface skipped every shell check. Do not repeat this preflight on the same build or advance to 1.2 based on this result.
+
 For a watchface-only connection, check the band model and firmware version in Settings first. Transfer [Canopus M1](../../../watchfaces/built/p67_060_m1_preflight.bin) using the normal watchface workflow. Check the name and ID `979826040601` because the thumbnail is shared with an older package. Select it, tap **Run check** once, photograph all six rows and the headline, then restore the previous face. Record any transfer rejection or failure to render separately.
 
 The single Lua resource does no I/O on activation. On tap it checks both fields in `/etc/build.prop` when readable, then checks shell echo, both live properties with `getprop` and the usage text for `help insmod` and `help rmmod`. It uses only `/tmp/canopus-m1-979826040601.txt` for output, requires ENOENT before each command, and attempts cleanup even on a command error. No native module is bundled or loaded.
