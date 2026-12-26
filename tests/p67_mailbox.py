@@ -79,6 +79,6 @@ def exercise(image, ap, scenario):
 if __name__ == "__main__":
     image = compile_mailbox(Path(sys.argv[1]).resolve())
     ap = read_ap(PACK["firmware_version"])
-    for scenario in range(9):
+    for scenario in range(15):
         exercise(image, ap, scenario)
-    print(".060 Supervisor constructor and destructor passed 9 offline startup cases")
+    print(".060 Supervisor constructor and destructor passed 15 offline startup cases")

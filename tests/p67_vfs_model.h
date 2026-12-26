@@ -20,16 +20,26 @@ static int32_t canopus_fw_write(int, const void *, uint32_t);
 #define CANOPUS_SUP_REGISTER_DRIVER model_register
 #define CANOPUS_SUP_UNREGISTER_DRIVER model_remove
 #include "canopus_module_entry.h"
+#ifdef P67_SUPERVISOR_LIFECYCLE
+static int registry_open(const char *path, int flags);
+static int32_t registry_read(int fd, void *data, uint32_t size);
+static int registry_close(int fd);
+static int registry_errno;
+static int *model_errno(void) { return &registry_errno; }
+#define CANOPUS_SUP_NUTTX_READ registry_read
+#define CANOPUS_SUP_NUTTX_ERRNO_LOCATION model_errno
+#else
 #define CANOPUS_SUP_NUTTX_READ 0
-#define CANOPUS_SUP_NUTTX_WRITE canopus_fw_write
 #define CANOPUS_SUP_NUTTX_ERRNO_LOCATION 0
+#endif
+#define CANOPUS_SUP_NUTTX_WRITE canopus_fw_write
 #define CANOPUS_SUP_NUTTX_UNLINK 0
 #define CANOPUS_SUP_NUTTX_RENAME 0
 #define CANOPUS_SUP_INSMOD 0
 #define CANOPUS_SUP_RMMOD 0
 void *canopus_fw_mm_memalign_default(uint32_t, uint32_t);
 void canopus_fw_mm_free_default(void *);
-/* Keep only the real driver hooks. Other device services are unavailable
+/* Keep the real driver and registry read hooks. Other services are unavailable
  * to the offline constructor, including native loading and persistence. */
 #define canopus_sup_platform unused_device_platform
 #include "canopus_supervisor_platform.c"
@@ -100,6 +110,9 @@ static int model_remove(const char *path)
 static int model_open(const char *path, int flags, ...)
 {
     int i = index_of(path);
+#ifdef P67_SUPERVISOR_LIFECYCLE
+    if (i < 0) return registry_open(path, flags);
+#endif
     if (i < 0 || !nodes[i]) return -2;
     if (handles[i] || (flags != 1 && flags != 2)) return -1;
     if (i == fail_open) {
@@ -114,6 +127,9 @@ static int model_open(const char *path, int flags, ...)
 }
 static int model_close(int fd)
 {
+#ifdef P67_SUPERVISOR_LIFECYCLE
+    if (fd == 5) return registry_close(fd);
+#endif
     if (fd < 3 || fd > 4) return -1;
     const file_operations *table = handles[fd - 3];
     if (!table) return -1;

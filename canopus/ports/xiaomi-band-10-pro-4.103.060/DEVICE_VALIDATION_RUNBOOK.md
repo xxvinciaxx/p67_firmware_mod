@@ -252,7 +252,7 @@ All four resource lookups failed before the first read, including the script its
 
 ## Track 1 · Live Mapping, Loader, Driver VFS & Safe Unload
 
-The [offline constructor test](README.md#supervisor-mailbox-test) covers startup after linking. When a supported native interface becomes available, verify both endpoints request mode `0600` and confirm access by the intended client. Require a fresh `QUERY_DEVICE` response matching the target and request ID after registry recovery. An existing path or successful loader return alone cannot establish Supervisor readiness. A registry error must leave command I/O and deferred activation disabled. Keep Track 1 blocked until a supported interface exists.
+The [offline constructor test](README.md#supervisor-mailbox-test) covers startup after linking. When a supported native interface becomes available, verify both endpoints request mode `0600` and confirm access by the intended client. Require a fresh `QUERY_DEVICE` response matching the target and request ID after registry recovery. An existing path or successful loader return alone cannot establish Supervisor readiness. If registry recovery fails, command I/O and deferred activation must remain disabled. Record the diagnostic stage and errno before recovery. Stage 9 indicates that closing a registry file failed. Do not retry that descriptor. Keep Track 1 blocked until a supported interface exists.
 
 The offline Supervisor model rejects new operations on both endpoints before unlink. Verify that already admitted callbacks have finished independently. A rejected read does not establish that module memory can be freed.
 

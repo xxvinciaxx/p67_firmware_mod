@@ -67,7 +67,7 @@
 
 ### M1 · Supervisor 启动与回滚（离线验证）
 
-[启动测试](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md#supervisor-mailbox-test)在 Cortex-M33 仿真器中通过构造与析构函数验证九种场景。控制与安装端点均请求 `0600` 权限，完成双端点校验与模块注册表恢复后才接受读写。首次启动允许注册表不存在，读取错误或损坏时回滚。尚未在手环上安装 Supervisor，仍需受支持的原生执行入口。
+[启动测试](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md#supervisor-mailbox-test)在 Cortex-M33 仿真器中通过构造与析构函数验证十五种场景。控制与安装端点均请求 `0600` 权限，完成双端点校验与模块注册表恢复后才接受读写。首次启动允许注册表不存在。主文件被截断时可从有效备份恢复。无法恢复或关闭文件失败时回滚。尚未在手环上安装 Supervisor，仍需受支持的原生执行入口。
 
 ### M1 · 单脚本协议回放（实测通过）
 

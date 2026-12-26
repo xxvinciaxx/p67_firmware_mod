@@ -64,7 +64,8 @@ extern lifecycle_fn __fini_array_start[], __fini_array_end[];
 
 enum scenario {
     FRESH, WRONG_BUILD, CONTROL_TAKEN, INSTALLER_TAKEN, VERIFY_FAILED,
-    REGISTRY_IO, REGISTRY_CORRUPT, REGISTRY_ENABLED, BUSY_ROLLBACK
+    REGISTRY_IO, REGISTRY_CORRUPT, REGISTRY_ENABLED, BUSY_ROLLBACK,
+    TRUNCATED, BACKUP, TEMPORARY, READ_ERROR, CLOSE_ERROR, SHORT_CLOSE_ERROR
 };
 static enum scenario current;
 static int restores, loads;
@@ -76,45 +77,87 @@ static int load(void *cookie, uint32_t slot, const char *name, uint32_t lifecycl
     return -1;
 }
 
-static int restore(void *cookie, uint8_t *data, uint32_t size)
+/* Exercise the real platform reader with an in-memory file descriptor.
+ * The primary, backup and temporary copies share one sequential read slot. */
+static unsigned attempts, opened, closed, cursor, available;
+static uint8_t contents[CANOPUS_SUP_REGISTRY_SIZE];
+
+static int registry_open(const char *path, int flags)
 {
-    restores++;
-    if (cookie || !data || size != CANOPUS_SUP_REGISTRY_SIZE ||
-        !nodes[0] || !nodes[1] || handles[0] || handles[1]) {
+    static const char *const paths[] = {
+        CANOPUS_SUP_REGISTRY_PATH, CANOPUS_SUP_REGISTRY_BAK_PATH, CANOPUS_SUP_REGISTRY_TMP_PATH,
+    };
+    unsigned index = attempts++;
+    if (flags != 1 || opened != closed || index >= 3 || canopus_strcmp(path, paths[index])) {
         invalid++;
         return -1;
     }
-    /* Even a fully registered pair must reject I/O during recovery. */
-    check_blocked(nodes[0]);
-    check_blocked(nodes[1]);
-    if (canopus_supervisor_restore_after_boot() != -1) invalid++;
-    if (current == BUSY_ROLLBACK) {
-        if (model_open(p67_paths[0], 1) != 3) invalid++;
+    if (!index) {
+        restores++;
+        if (!nodes[0] || !nodes[1] || handles[0] || handles[1]) {
+            invalid++;
+            return -1;
+        }
+        check_blocked(nodes[0]);
+        check_blocked(nodes[1]);
+        if (canopus_supervisor_restore_after_boot() != -1) invalid++;
+        if (current == BUSY_ROLLBACK && model_open(p67_paths[0], 1) != 3) invalid++;
+    }
+    registry_errno = 2;
+    if (current == REGISTRY_IO || current == BUSY_ROLLBACK) {
+        if (!index) registry_errno = 5;
         return -1;
     }
-    if (current == REGISTRY_IO) return -1;
-    if (current == REGISTRY_CORRUPT) {
-        canopus_memset(data, 0, size);
-        return 0;
+    if (current == FRESH || (current == TEMPORARY && index < 2) ||
+        (index && current != BACKUP && current != TEMPORARY)) return -1;
+
+    static struct canopus_supervisor_v1 prior;
+    prior.module_count = 1;
+    prior.modules[0].state = CANOPUS_STATE_READY;
+    prior.modules[0].version = 7;
+    prior.modules[0].intent = CANOPUS_SUP_INTENT_ENABLED;
+    canopus_memcpy(prior.modules[0].module_id, "sample", 7);
+    if (canopus_supervisor_serialize_registry(&prior, contents, sizeof(contents))) invalid++;
+    if (current == REGISTRY_CORRUPT) contents[0] ^= 1u;
+    available = sizeof(contents);
+    if (current == TRUNCATED || current == SHORT_CLOSE_ERROR || (current == BACKUP && !index)) available--;
+    cursor = 0;
+    opened++;
+    return 5;
+}
+
+static int32_t registry_read(int fd, void *data, uint32_t size)
+{
+    if (fd != 5 || opened != closed + 1 || !data || !size) {
+        invalid++;
+        return -1;
     }
-    if (current == REGISTRY_ENABLED) {
-        /* Serialize one enabled slot using the pinned registry encoder. */
-        static struct canopus_supervisor_v1 prior;
-        prior.module_count = 1;
-        prior.modules[0].state = CANOPUS_STATE_READY;
-        prior.modules[0].version = 7;
-        prior.modules[0].intent = CANOPUS_SUP_INTENT_ENABLED;
-        canopus_memcpy(prior.modules[0].module_id, "sample", 7);
-        return canopus_supervisor_serialize_registry(&prior, data, size);
+    if (current == READ_ERROR && cursor) {
+        registry_errno = 5;
+        return -1;
     }
-    return 1; /* no previous registry */
+    /* Force multiple short reads even on a valid file. */
+    if (size > 53) size = 53;
+    if (size > available - cursor) size = available - cursor;
+    canopus_memcpy(data, contents + cursor, size);
+    cursor += size;
+    return (int32_t)size;
+}
+
+static int registry_close(int fd)
+{
+    if (fd != 5 || opened != closed + 1) invalid++;
+    closed++;
+    if (current != CLOSE_ERROR && current != SHORT_CLOSE_ERROR) return 0;
+    registry_errno = 5;
+    return -1;
 }
 
 const struct canopus_sup_platform_v1 canopus_sup_platform = {
     .target_id = CANOPUS_TARGET_ID,
     .register_device = sup_register_device,
     .unregister_device = sup_unregister_device,
-    .restore = restore,
+    .restore = sup_registry_restore,
     .load_module = load,
 };
 
@@ -136,7 +179,16 @@ int exercise(enum scenario scenario)
         CHECK(registrations == (scenario == CONTROL_TAKEN ? 1 : 2));
         CHECK(restores == (scenario == FRESH || scenario >= REGISTRY_IO));
     }
-    if (scenario == FRESH || scenario == REGISTRY_ENABLED) {
+    CHECK(opened == closed);
+    if (restores) {
+        unsigned copies = scenario == REGISTRY_ENABLED || scenario >= CLOSE_ERROR ? 1 :
+                          scenario == BACKUP ? 2 : 3;
+        CHECK(attempts == copies);
+        CHECK(opened == (scenario == FRESH || scenario == REGISTRY_IO ||
+                         scenario == BUSY_ROLLBACK ? 0u : scenario == BACKUP ? 2u : 1u));
+    }
+    if (scenario == FRESH || scenario == REGISTRY_ENABLED ||
+        scenario == BACKUP || scenario == TEMPORARY) {
         CHECK(!sup->error_code && nodes[0] && nodes[1] && !removals);
         CHECK(canopus_p67_devices_ready());
         /* A repeated constructor must leave the registered instance intact. */
@@ -158,6 +210,10 @@ int exercise(enum scenario scenario)
         if (restores) {
             CHECK((int32_t)sup->error_code == CANOPUS_SUP_ERR_REGISTRY && sup->registry_restore_failed);
             CHECK(removals == 2);
+        }
+        if (scenario == CLOSE_ERROR || scenario == SHORT_CLOSE_ERROR) {
+            CHECK((sup->flags & CANOPUS_SUP_DIAG_STAGE_MASK) == CANOPUS_SUP_REG_STAGE_RESTORE_CLOSE);
+            CHECK(((sup->flags & CANOPUS_SUP_DIAG_ERRNO_MASK) >> CANOPUS_SUP_DIAG_ERRNO_SHIFT) == 5);
         }
         if (scenario == BUSY_ROLLBACK) {
             CHECK(p67_release_error == -16 && model_read(3, replies[0], full) == -19);

@@ -1,3 +1,15 @@
+diff --git a/manager/service/canopus_supervisor.h b/manager/service/canopus_supervisor.h
+index 4283cc8c..95a25733 100644
+--- a/manager/service/canopus_supervisor.h
++++ b/manager/service/canopus_supervisor.h
+@@ -65,6 +65,7 @@ enum canopus_sup_registry_stage {
+     CANOPUS_SUP_REG_STAGE_VERIFY_FINAL = 6,
+     CANOPUS_SUP_REG_STAGE_RESTORE_OPEN = 7,
+     CANOPUS_SUP_REG_STAGE_RESTORE_READ = 8,
++    CANOPUS_SUP_REG_STAGE_RESTORE_CLOSE = 9,
+ };
+
+ /* Installer commands (arg0 = module index for enable/disable/remove/...). */
 diff --git a/manager/service/canopus_supervisor_module.c b/manager/service/canopus_supervisor_module.c
 index a8973001..1b64ab83 100644
 --- a/manager/service/canopus_supervisor_module.c
@@ -75,7 +87,7 @@ index a8973001..1b64ab83 100644
 
  #if defined(CANOPUS_SUP_BAND11_BOOTSTRAP) || defined(CANOPUS_SUP_OWNED_BOOTSTRAP)
 diff --git a/manager/service/canopus_supervisor_platform.c b/manager/service/canopus_supervisor_platform.c
-index 674d5ea1..216a30db 100644
+index 674d5ea1..a0d92716 100644
 --- a/manager/service/canopus_supervisor_platform.c
 +++ b/manager/service/canopus_supervisor_platform.c
 @@ -214,15 +214,36 @@ static int sup_register_driver_exact(const char *path, const void *fops,
@@ -259,3 +271,51 @@ index 674d5ea1..216a30db 100644
      return -38; /* resident Supervisor: teardown is reboot, not an unverified ABI */
  #else
      (void)CANOPUS_SUP_UNREGISTER_DRIVER(CANOPUS_SUP_INSTALLER_PATH);
+@@ -1156,6 +1254,12 @@ static int sup_registry_persist(void *cookie, const uint8_t *data, uint32_t len)
+     return 0;
+ }
+
++#ifdef CANOPUS_MGR_P67_4060
++/* A failed close leaves descriptor ownership uncertain. Stop recovery
++ * instead of trying another file or retrying the same descriptor. */
++enum { P67_REGISTRY_CLOSE_FAILED = -2 };
++#endif
++
+ static int sup_read_registry_file(const char *path, uint8_t *data, uint32_t len)
+ {
+     typedef int (*open_fn)(const char *, int, ...);
+@@ -1176,13 +1280,21 @@ static int sup_read_registry_file(const char *path, uint8_t *data, uint32_t len)
+         int32_t got = read_file(fd, data + used, len - used);
+         if (got <= 0) {
+             int error = got < 0 ? sup_registry_errno() : 0;
+-            (void)close_file(fd);
+             sup_registry_diag(CANOPUS_SUP_REG_STAGE_RESTORE_READ, error);
+-            return -1;
++            break;
+         }
+         used += (uint32_t)got;
+     }
+-    (void)close_file(fd);
++    int closed = close_file(fd);
++#ifdef CANOPUS_MGR_P67_4060
++    if (closed != 0) {
++        sup_registry_diag(CANOPUS_SUP_REG_STAGE_RESTORE_CLOSE, sup_registry_errno());
++        return P67_REGISTRY_CLOSE_FAILED;
++    }
++#else
++    (void)closed;
++#endif
++    if (used != len) return -1;
+     return 0;
+ }
+
+@@ -1202,6 +1314,9 @@ static int sup_registry_restore(void *cookie, uint8_t *data, uint32_t len)
+     }
+     for (i = 0u; i < 3u; i++) {
+         int rc = sup_read_registry_file(paths[i], data, len);
++#ifdef CANOPUS_MGR_P67_4060
++        if (rc == P67_REGISTRY_CLOSE_FAILED) return -1;
++#endif
+         if (rc == 0 && len >= 4u &&
+             ((uint32_t)data[0] | ((uint32_t)data[1] << 8) |
+              ((uint32_t)data[2] << 16) | ((uint32_t)data[3] << 24)) ==
