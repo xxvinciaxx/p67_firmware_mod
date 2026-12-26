@@ -36,3 +36,25 @@ The owner reported a yellow `CHECK ROWS` and a yellow `READ ?` for the sample. T
 This confirms little-endian encoding and four-byte unsigned int, unsigned long and size_t as exposed by Lua. Both in-memory codec checks passed with a zero descriptor. They use a local constant independently of the file read. No pointer width, registration, native execution or live mapping was tested.
 
 The [original ABI reader](../../../probes/p67_m1/abi.lua) saw a nonempty string in `SCRIPT_PATH` at tap time. `READ ?` can mean open returned no handle, the read raised an error or returned no string, or the 41-byte request returned more than 40 bytes. A short string or different 40-byte payload would have shown `DIFF`. The report alone cannot determine the cause.
+
+## M1 Files · third report
+
+The owner reported the following screen for [Canopus Files](../../../watchfaces/built/p67_060_m1_files.bin), ID `979826040603`. The repository artifact at `edbbedd` has SHA-256 `70b966d832a8aa6e128a64ea86fc5deec100a4ce2f939e79368fa2962ab0a921`. The transferred bytes were not independently hashed.
+
+| Display | Observed |
+|---|---|
+| Headline | CHECK ROWS (yellow) |
+| build.prop | OK |
+| Script path | SAME / |
+| Main prefix | OPEN 2 |
+| Sample 41 | OPEN 2 |
+| Sample 40 | OPEN 2 |
+| Plain 40 | OPEN 2 |
+
+The [file check](../../../probes/p67_m1/files.lua) successfully opened and read `/etc/build.prop`. The base string stayed the same from startup to tap and already ended in a slash. Each of the four resource opens returned no file handle and code 2, consistent with `ENOENT` in [openVela's errno definitions](https://github.com/open-vela/nuttx/blob/dev/include/errno.h#L53) and the [Lua I/O error convention](https://www.lua.org/manual/5.3/manual.html#6.8). This includes the attempt to reopen the executing script as `main.lua`. No resource read, length check, EOF check or content comparison ran.
+
+The repository package contains all three named entries. The device observation establishes that Lua could not open those paths at tap time. It does not establish whether the transfer omitted files, the runtime uses a separate resource namespace, or another condition prevented lookup. The stock image renderer was not tested.
+
+[The offline replay](../../../tests/p67_m1.py) loads the packaged scripts separately and points `SCRIPT_PATH` at an empty temporary directory. Real host Lua opens reproduce both the earlier `READ ?` and all four `OPEN 2` rows. The Files face passes against the extracted resources. This is one explanation consistent with both reports. It does not identify the internal storage mechanism on the band.
+
+**M1 decision.** No further transfer of these faces is needed on the same build. Keep watchface diagnostics self-contained where possible. The existing installer depends on both a callable shell and ordinary file access to bundled resources. Neither prerequisite has been demonstrated on this band. A supported native test interface is still required to verify live properties, XIP, linking and unload.

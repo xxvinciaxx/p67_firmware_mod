@@ -45,7 +45,7 @@ I found no documented way to run a developer-supplied native module through the 
 
 ### Reproduce the separate data test
 
-The [second hardware report](M1_DEVICE_LOG.md) matched all rows except `Sample file`, which showed `READ ?`. Use the file check below for the next transfer.
+The [second hardware report](M1_DEVICE_LOG.md) matched all rows except `Sample file`, which showed `READ ?`. The subsequent file check isolated the failure to resource opening on that run.
 
 1. Confirm p67cn 4.103.060 in Settings. Transfer [Canopus ABI](../../../watchfaces/built/p67_060_m1_abi.bin), ID `979826040602`. Check the name because the preview is shared with the first face.
 2. Select it and tap **Run check** once. Photograph the headline and all six rows. Restore the previous face. If transfer or rendering fails, record that stage instead.
@@ -65,11 +65,11 @@ Run `python3 probes/p67_m1/build.py` to reproduce the watchfaces. The offline su
 
 ## M1 watchface file check
 
-**Next hardware test** for p67cn 4.103.060 only. Transfer [Canopus Files](../../../watchfaces/built/p67_060_m1_files.bin), ID `979826040603`. Select it by name because the preview is shared. Tap **Run check** once. Record the headline, all six rows and any numbers. Then return to the original face.
+**Completed on p67cn 4.103.060.** The [third report](M1_DEVICE_LOG.md) for [Canopus Files](../../../watchfaces/built/p67_060_m1_files.bin), ID `979826040603`, shows `build.prop OK`, `SAME /` and four `OPEN 2` results. No repeat is needed with the same firmware and transfer workflow.
 
 The checked-in ABI package has a 40-byte `sample.bin` next to `main.lua`. The .060 stock face `120917385439` in `vela_resource.bin` also stores a script and adjacent binary resource as type 5 entries. Its Lua captures `SCRIPT_PATH` when the script loads for use with the image renderer. That observation does not establish how Lua file I/O treats these paths.
 
-The new script opens files read-only after a tap. It requires both exact build fields first. It captures the base at load time and never displays the path. There are no shell calls, native payloads, writes or accesses to device nodes.
+The script opens files read-only after a tap. It requires both exact build fields first. It captures the base at load time and never displays the path. There are no shell calls, native payloads, writes or accesses to device nodes.
 
 | Row | What the test measures |
 |---|---|
@@ -82,7 +82,7 @@ The new script opens files read-only after a tap. It requires both exact build f
 
 `OPEN`, `READ`, `EOF` and `CLOSE` identify the failing operation. A number is the error code returned by Lua, `?` means no numeric code, and `!` means an exception. `EMPTY` means the initial read returned nil without an error. `SHORT n` reports a string shorter than expected. `EXTRA` means excess bytes and `DIFF` means unequal bytes at the expected length.
 
-If only Sample 41 fails, prefer exact-length reads with a separate EOF check. If both sample reads and Plain 40 fail to open, the codec is independent of that failure. Record the exact codes before attributing it to packaging or access restrictions. `FILES OK` means all four read checks matched using the captured base. Neither outcome verifies native execution.
+All four resource lookups failed before the first read, including the script itself and a plain-text control. The requested byte count and binary content cannot explain a failure at that stage. Keep the file identity result separate from live property checks. Retain all native gates until an appropriate interface is available.
 
 ## Track 1 · Live Mapping, Loader, Driver VFS & Safe Unload
 

@@ -59,31 +59,23 @@
 | 阶段 | 核心目标 | 当前状态 | 关键门槛 / 产出 |
 |---|---|---|---|
 | **M0 · 离线静态与仿真基准** | `.060` 固件身份校验、8 种 REL 重定位、Modlib/VFS、Manager（84B/168B/112B/`+116`）、RideHR（`outdoor_cycling=6` / `0x2010c9c0`）与启动热代码搬运（ITCM/PSRAM）静态证据与离线断言 | **已完成** | `tests/run_060.sh` 全绿、[`DEVICE_VALIDATION_RUNBOOK.md`](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md) 就绪 |
-| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | [首次实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 文件身份通过，表盘返回 `NO EXEC`，仍需受支持的原生测试入口 |
+| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | [三次表盘实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 确认文件身份与内存编解码，表盘返回 `NO EXEC` 和四次 `OPEN 2`，仍需受支持的原生测试入口 |
 | **M2 · 解冻 Target 与最小 Supervisor** | 根据 M1 实机日志批准 Modlib/Driver 符号 `callable_address`，解除 `target.toml` 冻结并重新运行 `canopus target generate` | 未开始 | 产出首个可在 `.060` 运行的内存态 Supervisor（boot persistence 与 L2 保持关闭） |
 | **M3 · Track 2（Native Manager 实机）** | 实测 Manager 注册、UI 所属线程与 `lv_timer_handler`（PSRAM VMA）投递同线程性、`+116`（`0x4b`）返回手势、112B 通知与页面 teardown | 未开始 | 确认无跨线程 LVGL 竞态、无内存/定时器泄漏 |
 | **M4 · Track 3（RideHR 实机）** | 实测指南针（`app_id=24`）隔离、冷启动 `[0x2010c9c0+0]` 回调状态、`outdoor_cycling=6` 跳转、真实 BLE `0x180D` 广播及取消/已有广播保护 | 未开始 | 产出 `.060` 可用的 RideHR `.canopus` 模块 |
 | **M5 · 安装器与 Beta 发布** | 封装 `.060` 专用安装器（强校验 `CONBINE_LTALM078_T4.103.060` 防错刷、标准回滚脚本），再单独评估是否开放 L2 与开机持久化 | 未开始 | 面向 `p67cn 4.103.060` 的可分发安装器测试包 |
 
-### M1.0 · 仅通过表盘传输进行首测
+### M1 · 表盘传输实测结论
 
-**首测已完成，同一固件无需重复传输。** 实机显示 `build.prop OK` 和黄色 `NO EXEC`。两个文件字段均匹配，表盘环境未提供可调用的 `os.execute`。其余五项均为跳过，尚未验证实时属性、XIP 或原生加载能力。
+**同一固件和传输方式无需重复测试。** 三次实测均通过 `/etc/build.prop` 的完整版本号和构建 ID 校验。
 
-复现实验仅限 `p67cn 4.103.060`。传输 [Canopus M1 检测表盘](watchfaces/built/p67_060_m1_preflight.bin)，选中后点 **Run check**，拍下完整结果页，然后切回原表盘。选择器预览沿用旧版缩略图，请核对名称和 ID `979826040601`。如果传输失败或界面没有出现，请记录失败阶段及提示。
+| 表盘 | 实测结果 |
+|---|---|
+| [Canopus M1](watchfaces/built/p67_060_m1_preflight.bin) | `NO EXEC`。表盘环境没有可调用的 `os.execute`，未执行命令。 |
+| [Canopus ABI](watchfaces/built/p67_060_m1_abi.bin) | 字节序 `LE`、整数宽度 `4/4/4` 与内存中的 CMR1 编解码均通过，样本文件显示 `READ ?`。 |
+| [Canopus Files](watchfaces/built/p67_060_m1_files.bin) | `SAME /`。启动与点击时的路径一致，末尾已有斜杠。脚本自身、两次二进制样本和纯文本对照均在打开时返回 `OPEN 2`，未读取内容。 |
 
-检测脚本仅核对固件属性、命令回显及两个命令的帮助信息，使用一个临时文件并尝试清理。即使显示 `HELP OK`，仍需独立验证 XIP 映射和原生加载能力。此表盘不携带原生模块，不安装 Supervisor。用 `python3 probes/p67_m1/build.py` 重新打包，详见[检测结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m10-watchface-preflight)。
-
-### M1 · 表盘数据兼容性测试
-
-[Canopus ABI 表盘](watchfaces/built/p67_060_m1_abi.bin) 已完成[第二次实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)。固件属性、字节序 `LE`、整数宽度 `4/4/4` 与内存中的 CMR1 编解码均通过，唯独样本文件显示黄色 `READ ?`。目前无法区分打开失败、读取失败或读取超长。
-
-该表盘只读固件属性和自带的 40 字节样本，用 Lua 内置函数检查字节序、整数宽度与 CMR1 数据格式。样本已与离线 Cortex-M33 仿真捕获的 SDK 数据比对，描述符字段清零。表盘不含原生模块，不执行命令或注册驱动。`DATA OK` 仅表示数据检查通过。原生加载仍然阻塞，详见[测试途径和结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check)。
-
-### M1 · 样本文件读取复测
-
-只传输 [Canopus Files](watchfaces/built/p67_060_m1_files.bin)（ID `979826040603`），无需重复前两次测试。选中后点 **Run check**，拍下标题和六行结果，再切回原表盘。预览图与前两版相同，请按名称确认。
-
-此表盘沿用原厂脚本在启动时保存的 `SCRIPT_PATH`，只读固件属性和自身资源。它对同一个 40 字节样本分别请求 41 字节和 40 字节，另用等长纯文本作对照。请保留错误编号，详见[读文件结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check)。即使全部通过，原生加载仍需独立验证。
+本地将 `SCRIPT_PATH` 指向空目录即可复现后两次结果。手环的实际资源存储方式仍未确认。当前无法依赖 `io.open(SCRIPT_PATH .. 文件名)` 读取表盘附件。实机原生加载、XIP 映射和卸载仍待验证。详见[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)和[验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)。使用 `python3 probes/p67_m1/build.py` 可重建三个表盘。
 
 ## 构建与测试
 

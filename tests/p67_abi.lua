@@ -8,6 +8,7 @@ local count = 0
 
 local function check(status, expected, opt)
     opt = opt or {}
+    local root = opt.empty and arg[4].."/" or "face/"
     local tap, state, rows, calls, closes = nil, nil, {}, {}, 0
     local function noop() end
     local lv = {HOR_RES=function() return 336 end, VER_RES=function() return 480 end,
@@ -37,12 +38,13 @@ local function check(status, expected, opt)
         lib.unpack=function(fmt, ...) return string.unpack((fmt:gsub("^=",">")), ...) end
     end
     local env = {ipairs=ipairs, type=type, pcall=pcall, io={}, string=lib,
-        require=function(name) assert(name=="lvgl") return lv end, SCRIPT_PATH="face/"}
+        require=function(name) assert(name=="lvgl") return lv end, SCRIPT_PATH=root}
     if opt.noPath then env.SCRIPT_PATH=nil end
     function env.io.open(path, mode)
         calls[#calls+1]=path.." "..mode
         local data = opt.props or props
-        if path == "face/sample.bin" then
+        if path == root.."sample.bin" then
+            if opt.empty and mode=="rb" then return io.open(path, mode) end
             if opt.missing then return nil end
             if opt.readError or opt.noData then
                 return {close=function() closes=closes+1 end, read=function(_,n)
@@ -63,8 +65,8 @@ local function check(status, expected, opt)
     assert(state.text==status and table.concat(actual,",")==expected,
         state.text.." "..table.concat(actual,","))
     local reads = (status=="FILE STOP" or opt.noPath) and 1 or 2
-    assert(#calls==reads and closes==reads-(opt.missing and 1 or 0))
-    assert(calls[1]=="/etc/build.prop rb" and (reads==1 or calls[2]=="face/sample.bin rb"))
+    assert(#calls==reads and closes==reads-((opt.missing or opt.empty) and 1 or 0))
+    assert(calls[1]=="/etc/build.prop rb" and (reads==1 or calls[2]==root.."sample.bin rb"))
     -- No cached success after a failed identity check.
     opt.props="ro.build.version=4.103.060\n"
     tap()
@@ -83,7 +85,9 @@ check("CHECK ROWS","OK,OK,LE,4/4/4,OK,N/A",{noUnpack=true})
 check("CHECK ROWS","OK,OK,LE,4/4/4,OK,ERROR",{fault=true})
 check("CHECK ROWS","OK,OK,BE,4/4/4,DIFF,DIFF",{big=true})
 check("CHECK ROWS","OK,NO PATH,LE,4/4/4,OK,OK",{noPath=true})
--- The physical ABI screen is ambiguous across these I/O outcomes.
+-- An empty resource directory reproduces the second report with real io.open.
+check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{empty=true})
+-- Other I/O failures produce the same ABI headline.
 check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{missing=true})
 check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{noData=true})
 check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{readError=true})

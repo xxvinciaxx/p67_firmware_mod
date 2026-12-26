@@ -1,8 +1,9 @@
 -- Read the actual extracted files with host Lua, then inject individual failures.
-local root, props = arg[1] .. "/", arg[2]
+local source, props = arg[1] .. "/main.lua", arg[2]
 local total = 0
 local function check(status, expected, opt)
     opt = opt or {}
+    local root = (opt.empty and arg[3] or arg[1]) .. "/"
     local tap, headline, rows, calls, handles, faults = nil, nil, {}, {}, 0, 0
     local function noop() end
     local lv = {HOR_RES=function() return 336 end, VER_RES=function() return 480 end,
@@ -28,7 +29,8 @@ local function check(status, expected, opt)
         end
         local binary = path==root.."sample.bin"
         if binary and opt.open then return opt.open() end
-        local file=assert(io.open(path,mode))
+        local file, msg, errno = io.open(path,mode)
+        if not file then return nil, msg, errno end
         handles=handles+1
         return {read=function(_, n)
             if binary and opt.read then return opt.read(file,n) end
@@ -40,7 +42,7 @@ local function check(status, expected, opt)
             return true
         end}
     end
-    assert(loadfile(root.."main.lua","t",env))()
+    assert(loadfile(source,"t",env))()
     assert(tap and #calls==0 and #rows==6)
     if opt.changed then env.SCRIPT_PATH="different/" end
     tap()
@@ -63,6 +65,8 @@ local function check(status, expected, opt)
     total=total+1
 end
 
+-- Exact third device report. Even the running script cannot be reopened.
+check("CHECK ROWS","OK,SAME /,OPEN 2,OPEN 2,OPEN 2,OPEN 2",{empty=true})
 check("FILES OK","OK,SAME /,OK,OK,OK,OK")
 check("FILES OK","OK,SAME /,OK,OK,OK,OK",{props=props:gsub("\n","\r\n")})
 check("FILES OK","OK,CHANGED /,OK,OK,OK,OK",{changed=true})

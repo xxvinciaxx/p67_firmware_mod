@@ -8,7 +8,7 @@ The [first device report](M1_DEVICE_LOG.md) confirms Lua rendering, tap handling
 
 The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check) uses only built-in Lua functions to compare native byte order, integer widths and CMR1 encoding with the Cortex-M33 SDK test. The [second device report](M1_DEVICE_LOG.md) confirms all in-memory checks passed. The sample resource returned `READ ?`. Native execution remains untested.
 
-The [file check](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check) isolates resource access from in-memory data handling. Its hardware result is pending.
+The [third device report](M1_DEVICE_LOG.md) shows `SAME /` and four `OPEN 2` results. The [file check](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check) could read the build properties but could not reopen its own script or either data file through `SCRIPT_PATH`. No further transfer of these faces is needed. M1 still needs a supported native execution interface.
 
 ## Native loader
 
