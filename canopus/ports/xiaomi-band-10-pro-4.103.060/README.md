@@ -14,7 +14,9 @@ Stage a clean checkout of the pinned Canopus revision with `python3 tools/prepar
 
 ### Relocations
 
-[The REL evidence](evidence/EVID-P67-4060-REL-001.json) and `p67-4060-thumb-rel-v1` constrain the zero-import Cortex-M33 verifier to eight relocation types. Run `uv run --python 3.13 --with unicorn --with capstone --with pyelftools tests/p67_relocations.py /path/to/Canopus`. This suite runs only the exact AP’s isolated REL arithmetic routine and RELA rejection stub in Unicorn. Stack and fixture memory are non-executable. It checks all 12 relocations from the local assembly fixture against LLD, including forward and backward calls, data addends and a constructor pointer. The verifier rejects RELA sections and REL32 (type 3). Type 23 has different semantics and stays excluded.
+[The REL evidence](evidence/EVID-P67-4060-REL-001.json) and `p67-4060-thumb-rel-v1` constrain the zero-import Cortex-M33 verifier to eight relocation types. Run `uv run --python 3.13 --with unicorn --with capstone --with pyelftools tests/p67_relocations.py /path/to/Canopus`. The first Unicorn instance runs the exact AP’s isolated REL arithmetic routine and RELA rejection stub with non-executable stack and fixture memory. It compares all 16 relocation records against LLD, including forward and backward calls, data addends and both lifecycle pointers. The verifier rejects RELA sections and REL32 (type 3). Type 23 has different semantics and stays excluded.
+
+A second Unicorn instance without firmware executes the relocated local fixture via its Thumb `.init_array` and `.fini_array` entries. Only the fixture text is executable. The test checks the private word changes from 7 to 9 and back to 7, both entries return, and the stack is balanced. LLD supplies the layout. This does not exercise the complete stock loader or hardware caches.
 
 ## Supervisor drivers
 
