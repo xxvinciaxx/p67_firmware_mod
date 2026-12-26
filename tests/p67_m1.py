@@ -1,4 +1,4 @@
-"""Rebuild and run all seven packaged .060 watchfaces."""
+"""Rebuild and run all eight packaged .060 watchfaces."""
 import argparse
 from pathlib import Path
 import re
@@ -10,7 +10,7 @@ from p67_identity import PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
 from build import (ABI_OUTPUT, FILES_OUTPUT, LOADLIB_OUTPUT, OUTPUT, PACKAGE_OUTPUT,
-                   PRELOAD_OUTPUT, REPLAY_OUTPUT, ENTRY, SAMPLE, PLAIN, build, contents)
+                   PRELOAD_OUTPUT, REPLAY_OUTPUT, TIMING_OUTPUT, ENTRY, SAMPLE, PLAIN, build, contents)
 from replay import records
 
 
@@ -91,13 +91,14 @@ with tempfile.TemporaryDirectory() as tmp:
             subprocess.run([binary.resolve(), "-E", *check, reason], cwd=empty, check=True)
     assert not any(empty.iterdir())
 
-    script = build(path, "preload")
-    assert path.read_bytes() == PRELOAD_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
-    assert contents(path) == {ENTRY: script}
-    assert b"\x7fELF" not in path.read_bytes() and script.isascii()
-    lua.write_bytes(script)
-    snapshot = [Path(__file__).resolve().with_name("p67_preload.lua"), lua]
-    subprocess.run(["lua", *snapshot], cwd=empty, check=True)
-    for binary in args.lua54_reference or ():
-        subprocess.run([binary.resolve(), "-E", *snapshot, "--reference"], cwd=empty, check=True)
-    assert not any(empty.iterdir())
+    for name, artifact in (("preload", PRELOAD_OUTPUT), ("timing", TIMING_OUTPUT)):
+        script = build(path, name)
+        assert path.read_bytes() == artifact.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+        assert contents(path) == {ENTRY: script}
+        assert b"\x7fELF" not in path.read_bytes() and script.isascii()
+        lua.write_bytes(script)
+        snapshot = [Path(__file__).resolve().with_name(f"p67_{name}.lua"), lua]
+        subprocess.run(["lua", *snapshot], cwd=empty, check=True)
+        for binary in args.lua54_reference or ():
+            subprocess.run([binary.resolve(), "-E", *snapshot, "--reference"], cwd=empty, check=True)
+        assert not any(empty.iterdir())

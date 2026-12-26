@@ -11,6 +11,33 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ---
 
+## M1 LVGL import timing
+
+**Awaiting device results.** The [fifth report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) saw `Preload lvgl FUNC` on tap after UI setup. The [seventh](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report) saw `NO / YES` before importing LVGL in a different watchface. Neither run observed a transition. [Lua 5.4 require](https://www.lua.org/manual/5.4/manual.html#pdf-require) checks the cache first. On a hit, [Lua 5.4.0](https://github.com/lua/lua/blob/v5.4.0/loadlib.c#L604-L614) returns the stored value without calling a searcher or adding a preload function.
+
+1. Confirm p67cn and 4.103.060 in Settings. The watchface header is a build label.
+2. Transfer [Canopus Timing](../../../watchfaces/built/p67_060_m1_lvgl_timing.bin), ID `979826040608`. Check the name because the preview is shared with earlier faces.
+3. Tap **Capture tap** once. When it reads **Captured**, photograph all four rows and both lines below them. The first tap freezes the readings. Restore your previous watchface.
+
+The [script](../../../probes/p67_m1/lvgl_timing.lua) samples the public tables immediately before and after its only `require("lvgl")`, after constructing the UI, and on the first tap. It imports no other modules, edits no package entries and uses no files, commands or native payload.
+
+| Reading | Meaning |
+|---|---|
+| PRELOAD | `package.preload.lvgl` is nil (`NONE`), a function (`FUNC`) or another type (`OTHER`). |
+| CACHE | `package.loaded.lvgl` is nil or false (`NONE`), identical to the imported value (`SAME`), or different (`DIFF`). `Before` compares the saved value with the later import. `SET` means a truthy value without `rawequal`. |
+| Loader data | The second import result was nil (`NONE`), the standard `:preload:` marker (`PRELOAD`), or something else (`OTHER`). No path is displayed. |
+| Preload table | `SAME` means all four samples saw the same table object. `CHANGED` means at least one reference differed. Entries can change within the same table. |
+
+A `?` indicates an unavailable reading or comparison. If `FUNC` first appears at **After**, the change occurred during the import interval. If it first appears at **UI ready** or **Tap**, it appeared later. A stable column leaves differences between launches unresolved. These readings cannot identify the code responsible or establish native loading support.
+
+The [packaged timing tests](../../../tests/p67_timing.lua) cover 11 simulated cases. Both [reference interpreters](#m1-lua-loadlib-check) produced the following results with the same mock LVGL object.
+
+| Initial registration | Before | After, UI ready and Tap | Loader data |
+|---|---|---|---|
+| Cached only | NONE / SAME | NONE / SAME | NONE |
+| Preload only | FUNC / NONE | FUNC / SAME | PRELOAD |
+| Both | FUNC / SAME | FUNC / SAME | NONE |
+
 ## M1 Lua built-ins at startup
 
 **[Seventh device report](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report)** [Canopus Libs](../../../watchfaces/built/p67_060_m1_preload.bin), ID `979826040607`, showed **NO** for all six PRELOAD cells. Only `lvgl` and `string` showed **YES** in LOADED. No repeat transfer is needed. The firmware label is fixed at build time.
@@ -44,6 +71,10 @@ The [packaged UI tests](../../../tests/p67_preload.lua) cover seven simulated ca
 | NSH | The [module commands](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/nshlib/nsh_modcmds.c#L36-L115) use the native API for insertion and removal. | The [first hardware report](M1_DEVICE_LOG.md) showed `NO EXEC`. No shell command ran. A command in the AP does not establish access from the Lua environment. |
 | Module status | The [reference procfs implementation](https://github.com/open-vela/nuttx/blob/f77620be2f574bb9e063ccf91c7d6f61428803b2/sched/module/mod_procfs.c#L102-L165) exposes open, close and read. The shell's listing command reads `/proc/modules`. | The [OTA inventory](../../../tools/p67_inventory.py) finds that path in both APs. It gives no evidence of a live mount. Even a readable listing would provide no module control through this interface. |
 | Built-in Lua libraries | [NuttX Lua](https://nuttx.apache.org/docs/latest/applications/interpreters/lua/index.html) documents built-in extensions. The [openVela initialization code](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/interpreters/lua/nuttx_linit.c#L47-L76) registers a [build-generated list](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/interpreters/lua/Makefile#L82-L114). | A shell can host a Lua interpreter. That fact does not grant a watchface access to the shell. The observed LVGL preload establishes only that binding. |
+
+### Xiaomi watchface actions and app routing
+
+Xiaomi describes [Band 10 Pro watchface shortcuts](https://www.mi.com/uk/support/faq/details/KA-703579/) for opening existing features. The [Vela JS router](https://iot.mi.com/vela/quickapp/en/features/basic/router.html) navigates pages within a JS app. The [device debugging guide](https://iot.mi.com/vela/quickapp/zh/tools/devicedebug/start.html) describes a separate partner workflow for Watch S4. None of these documents provides a p67cn watchface API for registering, starting or unloading a supplied native module. With only watchface transfer available, Track 1 remains blocked.
 
 ### Offline checks
 
