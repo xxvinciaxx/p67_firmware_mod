@@ -35,6 +35,7 @@ TRAPS = {name: 0x08000000 + i * 0x100 for i, name in enumerate(OPS)}
 class Manager(unittest.TestCase):
     call = back.ModulePageBackTests.call
     state = back.ModulePageBackTests.state
+    machine = back.ModulePageBackTests.machine
     route_machine = back.ModulePageBackTests.route_machine
     unicorn, regs = unicorn, arm_const
 
@@ -50,7 +51,7 @@ class Manager(unittest.TestCase):
                 cls.images = {TARGET: build_image(
                     Path(tmp), TARGET, [], "clang", "ld.lld", load_elf,
                     wrapper_source=wrapper, sources=SOURCES,
-                    exports=("install", *(x for x in back.EXPORTS if x != "test_callback")))}
+                    exports=("install", *back.EXPORTS))}
             except subprocess.CalledProcessError as error:
                 raise RuntimeError(error.stderr) from error
 
@@ -92,6 +93,37 @@ class Manager(unittest.TestCase):
         for name, offset in doc["lifecycle"].items():
             fn = word(page + offset) - 1
             self.assertEqual(string(literal(fn + (6 if name == "create" else 4))), "on_" + name)
+        # Verify +116 (0x74) on_signal / system-back (0x4b) dispatcher in firmware
+        self.assertEqual(doc["extended_slots"]["signal"], 116)
+        self.assertEqual(int(doc["system_back"]["event_id"], 16), 0x4b)
+        self.assertEqual(ins(int(doc["dispatchers"]["signal_and_system_back"], 16)).op_str,
+                         "r3, [r0, #0x74]")
+        self.assertEqual(ins(0x0c870128).op_str, "r3, #0x4b")
+        # Verify app_lookup, navigator ROM vtable, launcher wrappers, and 112-byte notification copy
+        fw = doc["framework_entries"]
+        self.assertEqual(word(int(fw["app_mgr_vtable"], 16) + 4) & ~1, int(fw["app_lookup"], 16))
+        self.assertEqual(ins(0x0c8a6d96).op_str, "r2, [r3, #0x14]")
+        router_rom = int(fw["page_router_rom_template"], 16)
+        nav = doc["navigator_vtable"]
+        for slot, key in ((0, "finish"), (4, "navigate"), (8, "navigate_app"), (12, "navigate_back")):
+            self.assertEqual(word(router_rom + slot) & ~1, int(nav[key], 16))
+        self.assertEqual(ins(0x0c6c9d20).mnemonic, "bl")
+        self.assertEqual(ins(0x0c6c9d9c).mnemonic, "bl")
+        notif = doc["notification_message"]
+        self.assertEqual(notif["size"], 112)
+        self.assertEqual(ins(0x0c8a55f6).op_str, "r0, #0x70")
+        self.assertEqual(ins(0x0c8a5602).op_str, "r2, #0x70")
+        self.assertEqual(ins(0x0c8a5fc4).op_str, "r3, [r4, #0x65]")
+        for addr, expected_op in (
+            (0x0c8a5c98, "r1, [r0, #0xc]"),
+            (0x0c8a5cb6, "r1, [r0, #0x14]"),
+            (0x0c8a5cf8, "r1, [r0, #0x20]"),
+            (0x0c8a5d08, "r1, [r0, #0x24]"),
+            (0x0c8a5d18, "r2, r3, [r0, #0x30]"),
+            (0x0c8a5d38, "r1, [r0, #0x65]"),
+            (0x0c8a5d70, "r1, [r0, #0x68]"),
+        ):
+            self.assertEqual(ins(addr).op_str, expected_op)
 
     def test_install(self):
         for mode in ("new", "existing", "foreign", "collision", "failed", "wrong-build"):
@@ -123,7 +155,8 @@ class Manager(unittest.TestCase):
                         for i, page in enumerate(struct.unpack("<5I", cpu.mem_read(pages, 20))):
                             self.assertEqual(cpu.mem_read(page + 20, 4), struct.pack("<HH", i, 202))
                             live = [j for j in range(84, 168, 4) if any(cpu.mem_read(page+j, 4))]
-                            self.assertEqual(live, [84, 92, 104, 112])
+                            expected_live = [84, 92, 104, 112, 116] if i == 4 else [84, 92, 104, 112]
+                            self.assertEqual(live, expected_live)
                     else:
                         self.assertEqual(arg, 202)
                         if op == "APP_LOOKUP" and (mode in ("existing", "foreign") or
@@ -160,6 +193,24 @@ class Manager(unittest.TestCase):
             destroy, = struct.unpack("<I", u.mem_read(descriptor + 112, 4))
             self.call(u, destroy, descriptor)
             self.assertEqual(self.state(u, 1), 1)
+
+    def test_system_back(self):
+        for launcher in (0, 1):
+            for mode, expected in ((0, 1), (1, 0)):
+                with self.subTest(launcher=launcher, mode=mode):
+                    u = self.machine(TARGET, launcher=launcher, mode=mode)
+                    cb = self.callback
+                    self.assertNotEqual(cb, 0)
+                    slot_fn, = struct.unpack("<I", u.mem_read(self.descriptor + 116, 4))
+                    self.assertEqual(slot_fn, cb)
+                    # .043 phase (0x4a) must not be consumed on .060
+                    u.mem_write(back.PAYLOAD, b"\x00" * 8 + struct.pack("<H", 0x4a) + b"\x00\x00")
+                    self.assertEqual(self.call(u, cb, self.descriptor, back.PAYLOAD), 0)
+                    # .060 system-back phase (0x4b): mode=0 handles (1), mode=1 declines (0)
+                    u.mem_write(back.PAYLOAD, b"\x00" * 8 + struct.pack("<H", 0x4b) + b"\x00\x00")
+                    self.assertEqual(self.call(u, cb, self.descriptor, back.PAYLOAD), expected)
+                    self.assertEqual(self.state(u, 4), 0)
+                    self.assertEqual(self.finishes, [])
 
 
 if __name__ == "__main__":

@@ -58,6 +58,19 @@ def check_ap(ap):
     assert string(literal(0x0c73193a)) == "sports_end_notify_cb"
     for addr in (0x0c731a66, 0x0c731c14):
         assert ins(addr).operands[1].imm == doc["hr_message_bytes"]
+    # Verify statically recovered outdoor_cycling (id=6) and HR broadcast context/vtable
+    cyc = doc["outdoor_cycling"]
+    assert cyc["sport_type"] == 6
+    uri_entry = int(cyc["uri_table_entry"], 16)
+    assert string(word(uri_entry)) == cyc["uri_string"]
+    assert word(uri_entry + 4) == cyc["sport_type"]
+    hr = doc["hr_broadcast"]
+    assert literal(0x0c731a42) == int(hr["ctx"], 16)
+    vrom = int(hr["vtable_rom"], 16)
+    assert word(vrom + 4) == int(hr["reg_bt_cb_fn"], 16) + 1
+    assert word(vrom + 8) == int(hr["sub_sport_end_fn"], 16) + 1
+    assert word(vrom + 12) == int(hr["unsub_sport_end_fn"], 16) + 1
+    assert word(vrom + 16) == int(hr["start_fn"], 16) + 1
 
 
 def test_module(ap, checkout, cycling):

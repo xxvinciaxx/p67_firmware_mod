@@ -5,16 +5,118 @@
   "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
   "device": "not_probed",
   "apps": [
-    {"name": "compass", "record": "0x0ceaec48", "id": 24},
-    {"name": "settings", "record": "0x0ceb4654", "id": 22},
-    {"name": "home", "record": "0x0ceb1454", "id": 16},
-    {"name": "sports", "record": "0x0ceba278", "id": 15}
+    {
+      "name": "compass",
+      "record": "0x0ceaec48",
+      "id": 24
+    },
+    {
+      "name": "settings",
+      "record": "0x0ceb4654",
+      "id": 22
+    },
+    {
+      "name": "home",
+      "record": "0x0ceb1454",
+      "id": 16
+    },
+    {
+      "name": "sports",
+      "record": "0x0ceba278",
+      "id": 15
+    }
   ],
   "compass_page": "0x0ceaece8",
-  "lifecycle": {"create": 84, "resume": 92, "pause": 104, "destroy": 112},
+  "lifecycle": {
+    "create": 84,
+    "resume": 92,
+    "pause": 104,
+    "destroy": 112
+  },
+  "extended_slots": {
+    "start": 100,
+    "stop": 108,
+    "signal": 116,
+    "keyevent": 120,
+    "crown_or_aux_input": 124
+  },
+  "dispatchers": {
+    "create": "0x0c86d206",
+    "resume": "0x0c86d36c",
+    "start": "0x0c86cbba",
+    "pause": "0x0c86dd6c",
+    "stop": "0x0c86cc1a",
+    "destroy": "0x0c86d774",
+    "signal_and_system_back": "0x0c870116",
+    "keyevent": "0x0c87028a",
+    "crown_or_aux_input": "0x0c8702b6"
+  },
+  "system_back": {
+    "slot": 116,
+    "event_id": "0x4b",
+    "event_id_offset_from_r1": 8,
+    "consumed_return": "nonzero"
+  },
+  "framework_entries": {
+    "app_install": "0x0c8a8248",
+    "app_lookup": "0x0c8a6d80",
+    "app_mgr_vtable": "0x0cdffe28",
+    "app_registry_head": "0x200eb290",
+    "page_router": "0x200eaf20",
+    "page_router_rom_template": "0x0cebfd48",
+    "activity_finish": "0x0c86f268",
+    "activity_finish_impl": "0x0c86f19c",
+    "activity_navigate": "0x0c86f278",
+    "launcher_add_app": "0x0c6c9d0c",
+    "launcher_del_app": "0x0c6c9d88",
+    "launcher_data_base_add_app": "0x0c6c806c",
+    "launcher_data_base_del_app": "0x0c6c8108",
+    "lvx_notification_insert_message": "0x0c8a5ed8"
+  },
+  "navigator_vtable": {
+    "finish": "0x0c870584",
+    "navigate": "0x0c8705b0",
+    "navigate_app": "0x0c870744",
+    "navigate_back": "0x0c8708bc",
+    "navigate_home": "0x0c870574",
+    "navigate_page_with_background": "0x0c8707f0",
+    "clear_stack": "0x0c870564",
+    "close_app_pages": "0x0c870554",
+    "navigate_by_package_name": "0x0c8706c8"
+  },
+  "notification_message": {
+    "size": 112,
+    "copy_helper": "0x0c8a55ec",
+    "fields": {
+      "message_id": { "offset": 0, "setter": "0x0c8a5c74" },
+      "repeat_count": { "offset": 8, "setter": "0x0c8a5c84" },
+      "title": { "offset": 12, "setter": "0x0c8a5c94" },
+      "source": { "offset": 16, "setter": "0x0c8a5ca4" },
+      "body": { "offset": 20, "setter": "0x0c8a5cb4" },
+      "auxiliary_text": { "offset": 24, "setter": "0x0c8a5ce4" },
+      "large_icon_path": { "offset": 32, "setter": "0x0c8a5cf4" },
+      "small_icon_path": { "offset": 36, "setter": "0x0c8a5d04" },
+      "extension_text_44": { "offset": 44, "setter": "0x0c8a5d7c" },
+      "timestamp": { "offset": 48, "setter": "0x0c8a5d14" },
+      "accent_rgb": { "offset": 60, "setter": "0x0c8a5d54" },
+      "action_callback": { "offset": 64, "setter": "0x0c8a5d24" },
+      "open_callback": { "offset": 80, "setter": "0x0c8a5d8c" },
+      "destroy_callback": { "offset": 84, "setter": "0x0c8a5d9c" },
+      "flags_92": { "offset": 92, "setter": "0x0c8a5ddc" },
+      "extension_96": { "offset": 96, "setter": "0x0c8a5dac" },
+      "start_reminder": { "offset": 101, "setter": "0x0c8a5d34" },
+      "flags_103": { "offset": 103, "setter": "0x0c8a5d44" },
+      "callback_data": { "offset": 104, "setter": "0x0c8a5d6c" }
+    }
+  },
   "observations": [
     "Compass uses app table +36. Installer defaults bytes 23 and 24 in place before copying 84 bytes. The package pointer is at 12, app ID at 20, page registry at 60, flags at 76.",
     "Page registration reads name at 16 and key at 20. Six adjacent pages starting at 0x0cead908 have stride 168. Create dispatch at 0x0c86d204 supplies the root from +56.",
-    "Compass callback strings independently identify the four slots. Signal and system back remain unassigned. Navigation arguments, UI ownership, timers, notification delivery and launcher calls are unverified."
+    "Compass callback strings independently identify the four lifecycle slots (create/resume/pause/destroy). Navigation arguments, UI ownership, timers, notification delivery and launcher calls remain unverified on device.",
+    "Slot +116 (0x74) dispatches on_signal along the [page+0] parent chain at 0x0c870116 (r1 = r4 + 4); returning nonzero consumes the event, while returning 0 on event_id 0x4b (at r4 + 0xc, i.e. r1 + 8) triggers default system-back pop when stack depth > 1.",
+    "Slot +120 (0x78) dispatches hardware key events at 0x0c87028a (confirmed by sports_home sport_list_on_keyevent); slot +124 (0x7c) dispatches secondary input events with [event+4] == 0x69 at 0x0c8702b6; +100 and +108 dispatch on_start and on_stop.",
+    "app_lookup (0x0c8a6d80, app_mgr_vtable 0x0cdffe28 +4) walks [0x200eb290] comparing [node+0x14] against app_id. launcher_add_app (0x0c6c9d0c) and launcher_del_app (0x0c6c9d88) are 1-arg wrappers around launcher_data_base_add_app/del_app (0x0c6c806c / 0x0c6c8108) that also refresh the launcher UI.",
+    "page_router (0x200eaf20, ROM template 0x0cebfd48) exposes navigator vtable slots (+0x00 finish -> 0x0c86f268/0x0c86f19c taking uint32_t page_key or 0, +0x04 navigate, +0x08 navigate_app, +0x0c navigate_back). Unlike .043, activity_finish takes page_key rather than page descriptor*.",
+    "lvx_notification_insert_message (0x0c8a5ed8) copies 112 bytes (0x70) via 0x0c8a55ec (up from 88 bytes on .043). Every field offset (+0x00..+0x68) is directly recovered from setters 0x0c8a5c74..0x0c8a5ddc and caller 0x0c660f4e..0x0c660fbe. All entries remain static-only (not_probed)."
   ]
 }
