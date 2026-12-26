@@ -29,6 +29,8 @@ Rebuild with `python3 probes/p67_m1/build.py`. The offline suite compares the bi
 
 ## Track 1 · Live Mapping, Loader, Driver VFS & Safe Unload
 
+Use a disposable test driver for 1.4. A busy unlink removes the name while old handles may still call the module. Never retry removal by name. The Supervisor platform remembers the first removal error and refuses subsequent registration and cleanup for that instance. On any such failure, keep code resident and use reboot recovery. The upstream void destructor cannot propagate that error to modlib. A separate, verified unload veto or explicit successful pre-unload check is required before testing 1.5.
+
 Static anchors verified in `EVID-P67-4060-MODLIB-001.json`, `EVID-P67-4060-DRIVER-001.json`, and `tests/p67_driver.py`:
 
 | Check | Procedure | Pass Criteria | Fail / Notes |
