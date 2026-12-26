@@ -73,6 +73,8 @@
 
 ### M1 · 表盘传输实测结论
 
+[原生模块接口核查](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-nuttx-access-from-a-watchface)显示，固件包含 NuttX 模块管理命令，但尚未找到仅通过表盘传输调用它们的受支持接口。离线复现中，手环 10 Pro 上游安装器在查询固件版本时就因缺少 shell 接口而停止。openVela 参考实现中的 `/proc/modules` 仅供读取状态。无需为此再传表盘。
+
 [Canopus Link](watchfaces/built/p67_060_m1_loadlib.bin)（ID `979826040606`）实测显示黄色 **`STUB MATCH`**。末三行 `NIL / ABSENT / MATCH` 与禁用动态链接的 Lua 5.4.0 对照组完全一致，启用动态链接的对照组显示 `OPEN ERROR`。当前固件的表盘无法通过 `package.loadlib` 加载 Canopus，无需重复传输。独立的 NuttX 模块加载器仍待实机验证。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check)
 
 [Canopus Lua](watchfaces/built/p67_060_m1_package.bin)（ID `979826040605`）实测显示黄色 `FIELDS ONLY`。Lua 5.4 可见 `package.loadlib` 函数和 LVGL 预加载入口。主机上启用和禁用动态链接的两个 Lua 5.4.0 版本均复现了全部六行结果。该项仅确认函数可见。详见[对照实验和读数说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support)。

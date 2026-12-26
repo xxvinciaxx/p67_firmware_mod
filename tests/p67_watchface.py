@@ -1,4 +1,4 @@
-"""Check the .060 Lua build markers, factory watchfaces and Band 11 identity gate."""
+"""Check the .060 Lua build markers, factory watchfaces and upstream installer prerequisites."""
 from pathlib import Path
 import re
 import struct
@@ -73,12 +73,17 @@ def factory_faces(resource):
     print("p67 .060 factory resources: 17 faces, 3 Lua scripts with LVGL image assets")
 
 
-def band11(upstream, ap):
+def installers(upstream, ap):
     start = ap.index(b"build.prop\0") + 16
     props = ap[start:ap.index(b"\0", start)].decode()
     assert "ro.build.version=" + PACK["firmware_version"] in props.splitlines()
     assert "ro.build.id=" + PACK["firmware_build"] in props.splitlines()
-    entry = upstream / "watchfaces/canopus-installer-prod/xiaomi-band-11/main.lua"
+    installers_dir = upstream / "watchfaces/canopus-installer-prod"
+    subprocess.run(["lua", Path(__file__).with_name("p67_installer.lua"),
+                    installers_dir / "xiaomi-band-10-pro/main.lua", props, PACK["firmware_version"]],
+                   check=True)
+
+    entry = installers_dir / "xiaomi-band-11/main.lua"
     cases = []
     for path in sorted((upstream / "targets").glob("xiaomi-band-11-*/target.toml")):
         target = tomllib.loads(path.read_text())
@@ -96,5 +101,5 @@ if __name__ == "__main__":
     with zipfile.ZipFile(verified_ota(PACK["firmware_version"])) as ota:
         ap = ota.read("vela_ap.bin")
         lua_package_markers(ap)
-        band11(Path(sys.argv[1]), ap)
+        installers(Path(sys.argv[1]), ap)
         factory_faces(ota.read("vela_resource.bin"))

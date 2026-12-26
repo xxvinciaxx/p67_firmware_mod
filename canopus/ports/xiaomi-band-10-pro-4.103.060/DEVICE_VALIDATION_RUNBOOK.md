@@ -11,6 +11,27 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ---
 
+## M1 NuttX access from a watchface
+
+**Blocked on retail p67cn 4.103.060 with watchface transfer alone.** The [stock AP checks](../../../tests/p67_native.py) confirm shell command records for module insertion and removal. I found no supported watchface API that invokes them. Native evidence stays `not_probed`. No new transfer is needed.
+
+| Interface | What it requires | Consequence for M1 |
+|---|---|---|
+| Native module API | The [openVela C header](https://github.com/open-vela/nuttx/blob/f77620be2f574bb9e063ccf91c7d6f61428803b2/include/nuttx/module.h#L48-L91) describes a native caller, a module file path and a name. | A watchface script needs a documented binding or service to make this call. The [Lua result](#m1-lua-loadlib-check) concerns a separate [shared-library interface](https://nuttx.apache.org/docs/latest/os/binfmt/kernel_modules_vs_shared_libraries.html). |
+| NSH | The [module commands](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/nshlib/nsh_modcmds.c#L36-L115) use the native API for insertion and removal. | The [first hardware report](M1_DEVICE_LOG.md) showed `NO EXEC`. No shell command ran. A command in the AP does not establish access from the Lua environment. |
+| Module status | The [reference procfs implementation](https://github.com/open-vela/nuttx/blob/f77620be2f574bb9e063ccf91c7d6f61428803b2/sched/module/mod_procfs.c#L102-L165) exposes open, close and read. The shell's listing command reads `/proc/modules`. | The [OTA inventory](../../../tools/p67_inventory.py) finds that path in both APs. It gives no evidence of a live mount. Even a readable listing would provide no module control through this interface. |
+| Built-in Lua libraries | [NuttX Lua](https://nuttx.apache.org/docs/latest/applications/interpreters/lua/index.html) documents built-in extensions. The [openVela initialization code](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/interpreters/lua/nuttx_linit.c#L47-L76) registers a [build-generated list](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/interpreters/lua/Makefile#L82-L114). | A shell can host a Lua interpreter. That fact does not grant a watchface access to the shell. The observed LVGL preload establishes only that binding. |
+
+### Offline checks
+
+The [Band 10 Pro startup test](../../../tests/p67_installer.lua) runs the [pinned generated installer](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-10-pro/main.lua#L1485-L1518) through its resource eligibility check with isolated Lua globals and simulated I/O. The stock property file is readable during language detection. Version detection separately tries the shell before the install UI appears. With a missing OS table, missing execute field or nonfunction field, startup raises a Lua error before any Supervisor lookup. A fourth case simulates successful version detection and the Files face's missing-resource result. The installer then reports the module as unsupported. That lookup is a model of the third report, not a hardware test of a Supervisor file.
+
+Run `python3 tests/p67_watchface.py /path/to/Canopus` with the pinned checkout or use the full .060 suite. No installer command runs and no native payload is supplied.
+
+For the separate upstream reference check, run `python3 tests/p67_procfs.py /path/to/open-vela/nuttx` with revision `f77620be2f574bb9e063ccf91c7d6f61428803b2`. The [runner](../../../tests/p67_procfs.py) checks hashes of the two input files and compiles the reference implementation with a [host filesystem model](../../../tests/p67_procfs.c). The empty registry returned EOF, close released the handle, and both write modes returned `-EACCES`. This optional test uses no live procfs files. Xiaomi's exact procfs configuration remains unverified.
+
+Revisit Track 1 if a supported interface documents both how to invoke module management from this build and how to supply a readable module file, or if a separate supported native test channel becomes available.
+
 ## M1 self-contained replay
 
 **Passed on the band.** The [fourth device report](M1_DEVICE_LOG.md) for [Canopus Replay](../../../watchfaces/built/p67_060_m1_replay.bin), ID `979826040604`, showed green `REPLAY OK` and six `OK` rows. No further transfer of these four faces is needed on this build.
