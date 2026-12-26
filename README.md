@@ -77,6 +77,8 @@
 
 ### M1 · 表盘传输实测结论
 
+[独立模块安装表盘离线验证](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-first-installation-versus-module-installation)确认，小米手环 10 Pro 与 11 的模块安装表盘均拒绝 `.060`。即使匹配各自固件，也需先由 Supervisor 提供安装端点，缺少端点时会在读取模块文件前停止。无法用这两种表盘首次安装 Supervisor，无需传输。
+
 [Canopus Timing](watchfaces/built/p67_060_m1_lvgl_timing.bin)（ID `979826040608`）实测点击后仍全程为 **`NONE / SAME`**，确认单实例下 LVGL 为预缓存态，八份表盘探测至此收口。同时静态核查 `.060` 固件内注册的 46 项 Vela 快应用 `system.*` / `service.*` 接口后，未发现任何 shell、动态链接或 NuttX `modlib` 加载能力。纯表盘与标准快应用（`.rpk`）通道均无法直接加载 Canopus 原生模块，无需继续传输探测表盘，M1 等待受支持的原生执行或调试通道。[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md#m1-lvgl-import-timing--eighth-report)
 
 [Canopus Libs](watchfaces/built/p67_060_m1_preload.bin)（ID `979826040607`）实测启动时 **PRELOAD** 六项均为 `NO`，**LOADED** 仅 `lvgl` 和 `string` 为 `YES`。四个可选模块在两张公开表中均不可见。两次 LVGL 读数来自不同表盘，无法判定差异原因。未发现受支持的原生加载入口，无需重复传输。[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report)

@@ -163,6 +163,11 @@ const struct canopus_sup_platform_v1 canopus_sup_platform = {
 
 int exercise(enum scenario scenario)
 {
+    /* A module installer cannot open either endpoint before the framework
+     * starts. Only the Supervisor constructor registers these nodes. */
+    CHECK(model_open("/dev/canopus", 1) == -2);
+    CHECK(model_open("/canopus/install", 1) == -2);
+    CHECK(!registrations && !handles[0] && !handles[1]);
     current = scenario;
     if (scenario == CONTROL_TAKEN) nodes[0] = &foreign;
     if (scenario == INSTALLER_TAKEN) nodes[1] = &foreign;

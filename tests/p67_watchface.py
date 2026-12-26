@@ -1,6 +1,7 @@
 """Check the .060 Lua build markers, factory watchfaces and upstream installer prerequisites."""
 from pathlib import Path
 import re
+import runpy
 import struct
 import subprocess
 import sys
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from probes.p67_probe.p67_pack import MAGIC, read_block
 from tools.p67_inventory import verified_ota
+from tools.prepare_p67 import PIN
 
 
 PACK = tomllib.loads((ROOT / "canopus/ports/xiaomi-band-10-pro-4.103.060/target.toml").read_text())
@@ -73,11 +75,55 @@ def factory_faces(resource):
     print("p67 .060 factory resources: 17 faces, 3 Lua scripts with LVGL image assets")
 
 
+def properties(ap, version):
+    # .043 has another build.prop string before the ROMFS file.
+    marker = b"build.prop\0" + bytes(5) + b"ro.build.version=" + version.encode() + b"\n"
+    assert ap.count(marker) == 1, version
+    start = ap.index(marker) + 16
+    return ap[start:ap.index(b"\0", start)].decode()
+
+
+def module_installers(upstream, props):
+    # This separate product installs modules into an existing framework.
+    # Only render supported reference targets. Never package a payload.
+    script = "scripts/build_module_installer_prod.py"
+    pinned = subprocess.check_output(["git", "-C", upstream, "show", f"{PIN}:{script}"])
+    if (upstream / script).read_bytes() != pinned:
+        raise ValueError("Expected the pinned Canopus module installer generator")
+    builder = runpy.run_path(str(upstream / script))
+    assert PACK["target_id"] not in builder["SUPPORTED"]
+    product = "bluetooth-audio"
+    try:
+        builder["render"](product, [PACK["target_id"]])
+    except ValueError as error:
+        assert str(error) == "unsupported production target: " + PACK["target_id"]
+    else:
+        raise AssertionError("Review the new upstream .060 module installer support")
+
+    assert "ro.build.customer_version=CONBINE_LTALM078_T" in props.splitlines()
+    for model, version, endpoint in (("10-pro", "3.101.043", "/dev/canopus"),
+                                     ("11", "4.100.139", "/canopus/install")):
+        target = f"xiaomi-band-{model}-{version}"
+        source, config = builder["render"](product, [target])
+        build = config["targets"][version]["build"]
+        if model == "10-pro":
+            with zipfile.ZipFile(verified_ota(version)) as ota:
+                matched = properties(ota.read("vela_ap.bin"), version)
+            assert "ro.build.customer_version=" + build in matched.splitlines()
+            key = "ro.build.customer_version"
+        else:
+            matched = f"ro.build.version={version}\nro.build.id={build}\n"
+            key = "ro.build.id"
+        subprocess.run(["lua", "-E", Path(__file__).with_name("p67_module_installer.lua"),
+                        endpoint, matched, props, version, key], input=source, text=True,
+                       check=True, timeout=10)
+    print("Module faces: .060 rejected, matching profiles require an existing Supervisor")
+
+
 def installers(upstream, ap):
-    start = ap.index(b"build.prop\0") + 16
-    props = ap[start:ap.index(b"\0", start)].decode()
-    assert "ro.build.version=" + PACK["firmware_version"] in props.splitlines()
+    props = properties(ap, PACK["firmware_version"])
     assert "ro.build.id=" + PACK["firmware_build"] in props.splitlines()
+    module_installers(upstream, props)
     installers_dir = upstream / "watchfaces/canopus-installer-prod"
     subprocess.run(["lua", Path(__file__).with_name("p67_installer.lua"),
                     installers_dir / "xiaomi-band-10-pro/main.lua", props, PACK["firmware_version"]],

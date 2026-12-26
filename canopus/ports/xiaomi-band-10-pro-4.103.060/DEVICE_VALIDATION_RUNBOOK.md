@@ -174,6 +174,21 @@ The [single script](../../../probes/p67_m1/package.lua) uses the same LVGL UI bi
 
 All headlines are amber. `NO PACKAGE` or `NO LOADLIB` identifies a missing public field. `FIELDS ONLY` means a function is visible and native loading remains unverified. `CHECK ROWS` indicates a field error or unexpected type. `LUA ERROR` means the check failed. Rows use `NONE` for nil and `-` when a parent table was unavailable. No result authorizes a native module test.
 
+## M1 first installation versus module installation
+
+**No supported first install found for a watchface-only p67cn 4.103.060.** The [Band 10 Pro framework face](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-10-pro/README.md) is responsible for starting Supervisor. Its [startup test](#m1-nuttx-access-from-a-watchface) stops at the missing shell function. The [external module installer](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/module-installer-prod/src/main.lua#L103-L119) is a client. It checks for an existing Supervisor endpoint before it looks up a module or receipt.
+
+| Reference module watchface | With the .060 property file | With matching properties and no Supervisor |
+|---|---|---|
+| Band 10 Pro 3.101.043 | Unsupported firmware | Stops at the first read-only open of `/dev/canopus` |
+| Band 11 4.100.139 | Unsupported firmware | Stops at the first read-only open of `/canopus/install` |
+
+The [host test](../../../tests/p67_watchface.py) runs the pinned [generator](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/scripts/build_module_installer_prod.py#L40-L53) and [Lua harness](../../../tests/p67_module_installer.lua). It uses the verified .043 and .060 OTAs plus a synthetic Band 11 identity from its manifest. Altering only the expected build property also stops both clients before endpoint access. On .043, `ro.build.customer_version` includes the build date. On .060, that key contains only `CONBINE_LTALM078_T` and the exact build is in `ro.build.id`. Neither an identity match nor a readable resource supplies the missing service.
+
+The [Cortex-M33 model](../../../tests/p67_mailbox.c) checks that neither path exists before the constructor. The paths belong to Supervisor in this model. This is an offline lifecycle check, with no claim about the live filesystem. The [full suite](../../../tests/run_060.sh) also checks that the staged .060 profile is absent from the active list used by the [production build](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/scripts/build_prod_all.sh#L5-L10). The module generator independently rejects the frozen profile.
+
+Xiaomi documents transfers of custom and game displays through Mi Fitness in the [Band 10 Pro FAQ](https://www.mi.com/uk/support/faq/details/KA-703579/). The guide covers downloading and applying displays in another region. It specifies no native extension contract for p67cn. A game display's interactivity alone gives no evidence of such a contract. No further transfer is needed for these checks.
+
 ## M1 Band 11 compatibility
 
 **Do not transfer the Band 11 installer to p67cn.** Its [generated profile table](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-11/main.lua#L171-L244) covers six q66cn builds in the 4.100 series (.139, .155, .179, .188, .211 and .230). The directory README lists fewer versions. The generated entry and the corresponding target manifests agree.
@@ -190,7 +205,7 @@ The same test finds 17 factory watchface packages in the .060 resource image. No
 
 The official openVela [Smart Band example](https://github.com/open-vela/docs/blob/0b6a71872d320444443103d74478334e37adbe28/en/demo/Smart_Band_Example.md) runs in an emulator. Its [native example](https://github.com/open-vela/docs/blob/0b6a71872d320444443103d74478334e37adbe28/en/app_dev/system_apps/hello_world/Hello_World.md) integrates an app into a system build. Neither documents a watchface-delivered native module on retail p67cn. Revisit Track 1 when a supported interface for this model and build documents how a transferred face can load and unload developer code, or when a separate supported native test channel becomes available.
 
-Run `python3 tests/p67_watchface.py /path/to/Canopus` with the pinned checkout and host Lua. The full .060 suite also runs this check. No hardware transfer is needed.
+Run `python3 tests/p67_watchface.py /path/to/Canopus` with the pinned checkout, host Lua and both local OTAs. The full .060 suite also runs this check. No hardware transfer is needed.
 
 ## M1 watchface ABI check
 
