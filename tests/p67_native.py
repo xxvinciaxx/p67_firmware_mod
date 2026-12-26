@@ -6,7 +6,7 @@ import struct
 import sys
 
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_MCLASS, CS_MODE_THUMB
-from p67_identity import BASE, PACK, PORT, UC_ARM_REG_R0, compile_guard, execute, read_ap
+from p67_identity import BASE, PACK, PORT, ROOT, UC_ARM_REG_R0, compile_guard, execute, read_ap
 
 
 def check_loader(ap):
@@ -44,7 +44,7 @@ def check_loader(ap):
         assert instruction(addr, "blx").op_str == "r3"
 
 
-def check_registration(ap, checkout):
+def check_registration(ap, checkout, sample):
     code, entry = compile_guard(Path(__file__).with_suffix(".c").read_text(),
                                 [Path(__file__).resolve().parent, checkout.resolve() / "sdk/c"])
     for fd, written, closed, mismatch, expected in [
@@ -63,14 +63,20 @@ def check_registration(ap, checkout):
             assert emu.mem_read(path, 13) == b"/dev/canopus\0" and flags == 2
         if sent:
             assert (wfd, cfd, size) == (fd, fd, 40)
-            magic, descriptor, module = struct.unpack("<4sI32s", emu.mem_read(ram + 44, 40))
+            frame = bytes(emu.mem_read(ram + 44, 40))
+            # Strip the emulated descriptor address before comparing with inert test data.
+            assert frame[:4] + bytes(4) + frame[8:] == sample
+            magic, descriptor, module = struct.unpack("<4sI32s", frame)
             assert magic == b"CMR1" and module == b"p67.probe".ljust(32, b"\0")
             assert emu.mem_read(descriptor + 12, 32) == module
             assert emu.mem_read(descriptor + 92, 32).rstrip(b"\0") == PACK["target_id"].encode()
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "probes/p67_m1"))
+    from build import ABI_OUTPUT, SAMPLE, contents
+
     image = read_ap(PACK["firmware_version"])
     check_loader(image)
-    check_registration(image, Path(sys.argv[1]))
-    print("p67 .060 stock loader references and six SDK registration cases passed")
+    check_registration(image, Path(sys.argv[1]), contents(ABI_OUTPUT)[SAMPLE])
+    print("p67 .060 stock loader references and six SDK registration cases matched the ABI sample where written")

@@ -40,12 +40,6 @@ def read_version(manifest: Path) -> tuple[str, int]:
     return text, (major << 16) | (minor << 8) | patch
 
 
-# Cargo.toml 是版本号的唯一真源(上游正式版起的约定)。
-_CARGO_TEXT, VERSION = read_version(Path(__file__).resolve().parents[1] / "supervisor" / "Cargo.toml")
-# 版本后缀: 每次构建前手动改(A -> B -> ...); 产物文件名与关于页都从这里派生。
-VERSION_BUILD = "C"
-VERSION_TEXT = "%s-%s" % (_CARGO_TEXT, VERSION_BUILD)
-
 HDR = 0xA8
 PAIR_OFF = 0xA8
 PAIRS = 11
@@ -140,7 +134,10 @@ def build(spec: dict, out: Path) -> dict:
         cursor += len(block)
 
     buf = bytearray(cursor)
-    struct.pack_into("<II", buf, 0, MAGIC, VERSION)
+    version = spec.get("version")
+    if version is None:
+        _, version = read_version(Path(__file__).resolve().parents[1] / "supervisor" / "Cargo.toml")
+    struct.pack_into("<II", buf, 0, MAGIC, version)
     struct.pack_into("<I", buf, 0x10, 0x00000800)
     struct.pack_into("<I", buf, 0x14, 0x00010000)
     struct.pack_into("<H", buf, 0x1C, 1)

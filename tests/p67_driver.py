@@ -78,7 +78,7 @@ def check_ap(ap):
         assert (op.mnemonic, op.op_str) == (mnemonic, op_str), (hex(at), op.mnemonic, op.op_str)
 
 
-def run(image, ap, mismatch):
+def run(image, ap, scenario):
     blob, segments, symbols = image
     cpu = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_MCLASS | uc.UC_MODE_THUMB)
     cpu.mem_map(0x20000000, 0x400000)
@@ -87,21 +87,21 @@ def run(image, ap, mismatch):
             cpu.mem_write(addr, blob[offset:offset+size])
     cpu.mem_map(BASE, (len(ap) + 4095) & ~4095, uc.UC_PROT_READ)
     cpu.mem_write(BASE, ap)
-    if mismatch:
+    if scenario == 1:
         cpu.mem_write(BASE + ap.index(PACK["firmware_build"].encode() + b"\n"), b"!")
-    cpu.reg_write(reg.UC_ARM_REG_R0, int(mismatch))
+    cpu.reg_write(reg.UC_ARM_REG_R0, scenario)
     cpu.reg_write(reg.UC_ARM_REG_SP, 0x203f0000)
     cpu.reg_write(reg.UC_ARM_REG_LR, 0x203ff001)
     cpu.emu_start(symbols["exercise"] | 1, 0x203ff000, count=500000)
     assert cpu.reg_read(reg.UC_ARM_REG_PC) == 0x203ff000
     line = cpu.reg_read(reg.UC_ARM_REG_R0)
-    assert not line, f"p67_driver.c failed on line {line}"
+    assert not line, f"p67_driver.c scenario {scenario} failed on line {line}"
 
 
 if __name__ == "__main__":
     ap = read_ap(PACK["firmware_version"])
     check_ap(ap)
     image = build(Path(sys.argv[1]).resolve())
-    for mismatch in (True, False):
-        run(image, ap, mismatch)
-    print(".060 Supervisor driver layout, ownership, rollback and CMR1 slot matching passed")
+    for scenario in range(6):
+        run(image, ap, scenario)
+    print(".060 Supervisor driver layout, ownership, rollback, busy unlink and CMR1 slot matching passed")

@@ -2,6 +2,34 @@
 
 The frozen target selects the stock NuttX modlib registration path. The overlay keeps platform completeness at zero and emits no firmware call wrappers. The offline relocation profile disables autoload. Module installation and production approval remain pending.
 
+## M1 watchface result
+
+The [eighth device report](M1_DEVICE_LOG.md#m1-lvgl-import-timing--eighth-report) for [Canopus Timing](DEVICE_VALIDATION_RUNBOOK.md#m1-lvgl-import-timing) (ID `979826040608`) confirmed **NONE / SAME** through tap in a single run, matching pre-cached LVGL and closing out watchface-only M1 probing. Static inspection of the 46 Vela QuickApp `system.*` / `service.*` feature names in the .060 AP also found no shell or NuttX module loader interface. M1 remains blocked pending a supported native execution channel.
+
+The [seventh device report](M1_DEVICE_LOG.md#m1-lua-built-ins--seventh-report) found `lvgl` and `string` already loaded. The four optional modules were absent from both public tables at startup. Both [reference builds](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-built-ins-at-startup) reproduced the snapshot with a cached UI. The earlier LVGL preload reading came from a separate run. M1 remains blocked on a supported native execution interface.
+
+The [NuttX interface review](DEVICE_VALIDATION_RUNBOOK.md#m1-nuttx-access-from-a-watchface) found no supported way to invoke the stock module loader from a transferred watchface. The pinned Band 10 Pro installer fails at version detection under the reported shell restrictions. The reference `/proc/modules` file only reports status.
+
+The [sixth device report](M1_DEVICE_LOG.md#m1-lua-loadlib--sixth-report) showed yellow `STUB MATCH` with `NIL / ABSENT / MATCH`. The watchface's `package.loadlib` behaves like the [disabled Lua 5.4.0 reference](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check). That rules it out for M1 on this build. The separate NuttX module loader remains untested on hardware.
+
+The [Lua package comparison](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support) found the standard disabled-linker diagnostic in the .060 AP. Two host builds of Lua 5.4.0 expose identical package field types with and without dynamic linking. Field visibility alone cannot establish native loading support. The [fifth device report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) showed yellow `FIELDS ONLY`. Both [host builds](DEVICE_VALIDATION_RUNBOOK.md#check-the-public-lua-fields-on-the-band) reproduced every row with LVGL preloaded.
+
+The [Band 11 compatibility check](DEVICE_VALIDATION_RUNBOOK.md#m1-band-11-compatibility) confirms its six q66cn profiles exclude p67cn. The stock .060 property file parses successfully. The installer depends on firmware-specific shell recovery and a different loader. No supported native installation route through watchface transfer has been verified.
+
+The [first device report](M1_DEVICE_LOG.md) confirms Lua rendering, tap handling and both exact build fields from the file. The watchface lacks a callable `os.execute`. Live property queries, mapping and native loader checks remain open. The separate native evidence records still say `not_probed`.
+
+The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check) uses only built-in Lua functions to compare native byte order, integer widths and CMR1 encoding with the Cortex-M33 SDK test. The [second device report](M1_DEVICE_LOG.md) confirms all in-memory checks passed. The sample resource returned `READ ?`. Native execution remains untested.
+
+The [third device report](M1_DEVICE_LOG.md) shows `SAME /` and four `OPEN 2` results. The [file check](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check) could read the build properties but could not reopen its own script or either data file through `SCRIPT_PATH`. No further transfer of these faces is needed. M1 still needs a supported native execution interface.
+
+The [self-contained replay](DEVICE_VALIDATION_RUNBOOK.md#m1-self-contained-replay) removes the file and shell dependencies. The [fourth device report](M1_DEVICE_LOG.md) confirms green `REPLAY OK` with all six checks passing on embedded data. A live Supervisor exchange remains unverified.
+
+## Supervisor mailbox test
+
+Run `uv run --python 3.13 --with unicorn tests/p67_mailbox.py /path/to/Canopus` after staging. The [C harness](../../../tests/p67_mailbox.c) links the pinned Supervisor, its protocol and control code for Cortex-M33. It runs the patched platform registration and both driver callback tables against a [two-node VFS model](../../../tests/p67_vfs_model.h). Only the test code executes. The AP is mapped as read-only data for the identity guard. The upstream host define disables boot integration and the L2 start hook is a no-op.
+
+The test checks an initially empty mailbox and performs two local CPC2 `QUERY_DEVICE` exchanges. Each query closes the write handle, verifies that the installer endpoint rejects the query without consuming the control reply, and opens a fresh read handle. A short read must fail while leaving the full reply available. After both exchanges the test closes all handles, unregisters both paths and checks that neither reopens. It compares all 320 bytes to [the data fixtures](../../../probes/p67_m1/replay.py). The second completed query carries a simulated prior load error of `-6`. This checks signed error handling independently of the query result. It does not attempt a module load.
+
 ## Native loader
 
 [NSH and modlib evidence](evidence/EVID-P67-4060-MODLIB-001.json) links both command records to their handlers and the insert, handle lookup and removal functions. The ELF32 section and symbol strides and two context-free constructor loops support testing the stock SDK path. They do not establish the supported relocations or a working Supervisor driver.
@@ -10,13 +38,15 @@ Stage a clean checkout of the pinned Canopus revision with `python3 tools/prepar
 
 ### Relocations
 
-[The REL evidence](evidence/EVID-P67-4060-REL-001.json) and `p67-4060-thumb-rel-v1` constrain the zero-import Cortex-M33 verifier to eight relocation types. Run `uv run --python 3.13 --with unicorn --with capstone --with pyelftools tests/p67_relocations.py /path/to/Canopus`. This suite runs only the exact AP’s isolated REL arithmetic routine and RELA rejection stub in Unicorn. Stack and fixture memory are non-executable. It checks all 12 relocations from the local assembly fixture against LLD, including forward and backward calls, data addends and a constructor pointer. The verifier rejects RELA sections and REL32 (type 3). Type 23 has different semantics and stays excluded.
+[The REL evidence](evidence/EVID-P67-4060-REL-001.json) and `p67-4060-thumb-rel-v1` constrain the zero-import Cortex-M33 verifier to eight relocation types. Run `uv run --python 3.13 --with unicorn --with capstone --with pyelftools tests/p67_relocations.py /path/to/Canopus`. The first Unicorn instance runs the exact AP’s isolated REL arithmetic routine and RELA rejection stub with non-executable stack and fixture memory. It compares all 16 relocation records against LLD, including forward and backward calls, data addends and both lifecycle pointers. The verifier rejects RELA sections and REL32 (type 3). Type 23 has different semantics and stays excluded.
+
+A second Unicorn instance without firmware executes the relocated local fixture via its Thumb `.init_array` and `.fini_array` entries. Only the fixture text is executable. The test checks the private word changes from 7 to 9 and back to 7, both entries return, and the stack is balanced. LLD supplies the layout. This does not exercise the complete stock loader or hardware caches.
 
 ## Supervisor drivers
 
-[The .060 VFS evidence](evidence/EVID-P67-4060-DRIVER-001.json) records seven pending symbols and a 48-byte operations table. The generated type exposes the four scalar slots and both vector slots. Patch 0006 checks identity and uses the stock reservation result to track ownership of the control and installer nodes separately. It removes only successfully registered nodes on failure. A failed cleanup retains its ownership bit for retry.
+[The .060 VFS evidence](evidence/EVID-P67-4060-DRIVER-001.json) records seven pending symbols and a 48-byte operations table. The generated type exposes the four scalar slots and both vector slots. Patch 0006 checks identity and uses the stock reservation result to track ownership of the control and installer nodes separately. It removes only successfully registered nodes on failure. On any removal error it finishes cleanup of the other owned path and remembers the first error for the lifetime of the instance. Further unregister and registration attempts return that error without touching the paths. This protects replacement nodes after `-EBUSY` unlinks a name while an old handle still refers to the driver. An uncertain cleanup requires reboot recovery. The upstream destructor ignores errors, so the platform guard alone cannot veto a module unload.
 
-Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_driver.py /path/to/Canopus`. This runs the actual Supervisor registration, file callbacks and descriptor validation against a two-node VFS model. It checks wrong identity, path collisions, partial rollback, cleanup retry, separate control and installer dispatch and SDK CMR1 slot, module and target matching. VFS calls and protocol handlers are test doubles. No active firmware wrappers, persistent registration, L2 service or production build are enabled.
+Run `uv run --python 3.13 --with unicorn --with capstone tests/p67_driver.py /path/to/Canopus`. This runs the actual Supervisor registration, file callbacks and descriptor validation against a two-node VFS model. It checks wrong identity, path collisions, partial rollback, busy unlink during rollback and teardown, continued I/O on an old handle, preservation of replacement nodes, separate control and installer dispatch and SDK CMR1 slot, module and target matching. VFS calls and protocol handlers are test doubles. No active firmware wrappers, persistent registration, L2 service or production build are enabled.
 
 ## Native Manager
 
@@ -48,4 +78,4 @@ Offline static audits and Capstone instruction assertions now cover the unload/V
 
 1. Independently verify the live mapping and firmware properties (`ro.build.version` / `ro.build.id` via `property_get`) on a p67cn running the exact build. Validate whole-module linking, driver I/O (`-EEXIST` collision and `inode_remove` unlink-before-`i_crefs` `-EBUSY` behavior), Supervisor receipt checks and safe `modlib_remove` unload on the exact build.
 2. Validate the Manager lifecycle, UI owner thread, `lv_timer_handler` delivery, `+116` (`0x4b`) back gestures, 112-byte notification struct (dual-path temporary-copy free and runtime `destroy_callback`), and page teardown independently before enabling any capabilities. Keep boot persistence and L2 off.
-3. Verify the sports app (`outdoor_cycling = 6`) and broadcast interfaces (`0x2010c9c0`) independently. Recheck argument ownership, cold-boot BT callback registration (`reg_bt_cb` idempotency), cancellation (`3 → 2 → 7` IPC) and an already running broadcast (`bit 0` no-op). Preserve normal Compass (`app_id = 24`) behavior. The watchface tests validate only resources.
+3. Verify the sports app (`outdoor_cycling = 6`) and broadcast interfaces (`0x2010c9c0`) independently. Recheck argument ownership, cold-boot BT callback registration (`reg_bt_cb` idempotency), cancellation (`3 → 2 → 7` IPC) and an already running broadcast (`bit 0` no-op). Preserve normal Compass (`app_id = 24`) behavior. The M1 preflight tests exercise Lua with simulated I/O. Shortcut tests validate only resources.
