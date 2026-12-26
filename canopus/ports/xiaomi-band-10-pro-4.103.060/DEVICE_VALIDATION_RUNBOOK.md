@@ -13,7 +13,7 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ## M1 self-contained replay
 
-**Ready for a first watchface test.** On p67cn 4.103.060, transfer [Canopus Replay](../../../watchfaces/built/p67_060_m1_replay.bin) and check the name or ID `979826040604` because the thumbnail is shared. Select it, tap **Run replay** once and record the headline and six rows. Restore the previous face. No need to transfer any of the earlier diagnostics.
+**Passed on the band.** The [fourth device report](M1_DEVICE_LOG.md) for [Canopus Replay](../../../watchfaces/built/p67_060_m1_replay.bin), ID `979826040604`, showed green `REPLAY OK` and six `OK` rows. No further transfer of these four faces is needed on this build.
 
 This face contains one Lua script. Two sample requests and their replies are embedded as string literals. The screen shows the fixture version. It makes no live query, reads no files or properties, and needs no shell, device node, external data file or Supervisor. There is no native module in the watchface.
 

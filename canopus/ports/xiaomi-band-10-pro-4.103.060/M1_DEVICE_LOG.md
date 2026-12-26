@@ -58,3 +58,20 @@ The repository package contains all three named entries. The device observation 
 [The offline replay](../../../tests/p67_m1.py) loads the packaged scripts separately and points `SCRIPT_PATH` at an empty temporary directory. Real host Lua opens reproduce both the earlier `READ ?` and all four `OPEN 2` rows. The Files face passes against the extracted resources. This is one explanation consistent with both reports. It does not identify the internal storage mechanism on the band.
 
 **M1 decision.** No further transfer of these faces is needed on the same build. Keep watchface diagnostics self-contained where possible. The existing installer depends on both a callable shell and ordinary file access to bundled resources. Neither prerequisite has been demonstrated on this band. A supported native test interface is still required to verify live properties, XIP, linking and unload.
+
+## M1 Replay · fourth report
+
+The owner reported a green **REPLAY OK** with all six rows showing **OK** on the .060 band. The repository [Canopus Replay](../../../watchfaces/built/p67_060_m1_replay.bin) at `058062d` has ID `979826040604` and SHA-256 `0ccbc3fd65d2a9376f4f02ac4d44d9787e18e8f758f742921f54c39bb00e01dc`. The transferred bytes were not independently hashed.
+
+| Check | Reported |
+|---|---|
+| Query bytes | OK |
+| Clean reply | OK |
+| Prior error -6 | OK |
+| Reject stale ID | OK |
+| Reject short | OK |
+| Reject target | OK |
+
+This confirms that a single Lua script can reconstruct both 36-byte CPC2 queries and interpret the two embedded 124-byte replies, including a signed `-6` fixture. It also rejected a stale request ID, a short record and a different target. The simulated error did not come from the band.
+
+The [replay](../../../probes/p67_m1/replay.lua) uses no shell, file access, live properties or device nodes. Its target label comes from the fixture. This completes the self-contained Lua check. No repeat transfer is needed. A live Supervisor exchange, XIP mapping, native loading and driver teardown remain unverified on hardware.

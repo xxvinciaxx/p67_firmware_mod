@@ -10,7 +10,7 @@ local function check(opt)
         return {clear_flag=noop, add_flag=noop, onClicked=function(_, fn) tap=fn end}
     end
     function lv.Label(_, args)
-        local obj = {set=function(self, attr) self.text=attr.text end}
+        local obj = {set=function(self, attr) self.text,self.color=attr.text,attr.text_color end}
         if args.text=="Offline test" then state=obj end
         if args.align.type==3 then cells[#cells+1]=obj end
         return obj
@@ -41,12 +41,14 @@ local function check(opt)
     if opt.row then
         assert(cells[opt.row].text==opt.code, cells[opt.row].text.." expected "..opt.code)
     elseif not opt.status then
+        -- Match the fourth physical report, including the green headline.
+        assert(state.color==0x58e8bb)
         for _,cell in ipairs(cells) do assert(cell.text=="OK") end
     end
     -- Never leave a stale positive result after an unsuccessful second tap.
     lib.unpack=nil
     tap()
-    assert(state.text=="NO CODEC" and #missing==0, table.concat(missing,","))
+    assert(state.text=="NO CODEC" and state.color~=0x58e8bb and #missing==0, table.concat(missing,","))
     for _,cell in ipairs(cells) do assert(cell.text=="-") end
     count=count+1
 end
