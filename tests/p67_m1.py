@@ -1,4 +1,4 @@
-"""Rebuild and run all six packaged .060 watchfaces."""
+"""Rebuild and run all seven packaged .060 watchfaces."""
 import argparse
 from pathlib import Path
 import re
@@ -9,15 +9,15 @@ import tempfile
 from p67_identity import PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
-from build import (ABI_OUTPUT, FILES_OUTPUT, LOADLIB_OUTPUT, OUTPUT, PACKAGE_OUTPUT, REPLAY_OUTPUT,
-                   ENTRY, SAMPLE, PLAIN, build, contents)
+from build import (ABI_OUTPUT, FILES_OUTPUT, LOADLIB_OUTPUT, OUTPUT, PACKAGE_OUTPUT,
+                   PRELOAD_OUTPUT, REPLAY_OUTPUT, ENTRY, SAMPLE, PLAIN, build, contents)
 from replay import records
 
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("upstream", nargs="?", help="prepared checkout passed by run_060.sh")
 parser.add_argument("--lua54-reference", nargs=2, type=Path, metavar=("GENERIC", "DLOPEN"),
-                    help="also check the actual error tags from both Lua 5.4.0 builds")
+                    help="check loadlib errors and startup module visibility in two Lua 5.4.0 builds")
 args = parser.parse_args()
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -89,4 +89,15 @@ with tempfile.TemporaryDirectory() as tmp:
     if args.lua54_reference:
         for binary, reason in zip(args.lua54_reference, ("absent", "open")):
             subprocess.run([binary.resolve(), "-E", *check, reason], cwd=empty, check=True)
+    assert not any(empty.iterdir())
+
+    script = build(path, "preload")
+    assert path.read_bytes() == PRELOAD_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+    assert contents(path) == {ENTRY: script}
+    assert b"\x7fELF" not in path.read_bytes() and script.isascii()
+    lua.write_bytes(script)
+    snapshot = [Path(__file__).resolve().with_name("p67_preload.lua"), lua]
+    subprocess.run(["lua", *snapshot], cwd=empty, check=True)
+    for binary in args.lua54_reference or ():
+        subprocess.run([binary.resolve(), "-E", *snapshot, "--reference"], cwd=empty, check=True)
     assert not any(empty.iterdir())

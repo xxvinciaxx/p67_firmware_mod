@@ -73,6 +73,8 @@
 
 ### M1 · 表盘传输实测结论
 
+**待实测** [Canopus Libs](watchfaces/built/p67_060_m1_preload.bin)（ID `979826040607`）。在 p67cn 4.103.060 上选用表盘即可拍下 **PRELOAD** 和 **LOADED** 两列的六行结果，无需点击。表盘在导入 LVGL 前只检查六个固定名称，不加载可选模块。openVela 主机对照显示，内置 C 模块可能已加载但未出现在预加载表中。模块可见性不能证明支持加载外部原生代码。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-built-ins-at-startup)
+
 [原生模块接口核查](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-nuttx-access-from-a-watchface)显示，固件包含 NuttX 模块管理命令，但尚未找到仅通过表盘传输调用它们的受支持接口。离线复现中，手环 10 Pro 上游安装器在查询固件版本时就因缺少 shell 接口而停止。openVela 参考实现中的 `/proc/modules` 仅供读取状态。无需为此再传表盘。
 
 [Canopus Link](watchfaces/built/p67_060_m1_loadlib.bin)（ID `979826040606`）实测显示黄色 **`STUB MATCH`**。末三行 `NIL / ABSENT / MATCH` 与禁用动态链接的 Lua 5.4.0 对照组完全一致，启用动态链接的对照组显示 `OPEN ERROR`。当前固件的表盘无法通过 `package.loadlib` 加载 Canopus，无需重复传输。独立的 NuttX 模块加载器仍待实机验证。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check)
@@ -89,7 +91,7 @@
 | [Canopus ABI](watchfaces/built/p67_060_m1_abi.bin) | 字节序 `LE`、整数宽度 `4/4/4` 与内存中的 CMR1 编解码均通过，样本文件显示 `READ ?`。 |
 | [Canopus Files](watchfaces/built/p67_060_m1_files.bin) | `SAME /`。启动与点击时的路径一致，末尾已有斜杠。脚本自身、两次二进制样本和纯文本对照均在打开时返回 `OPEN 2`，未读取内容。 |
 
-本地将 `SCRIPT_PATH` 指向空目录即可复现 ABI 和 Files 的结果。手环的实际资源存储方式仍未确认。当前无法依赖 `io.open(SCRIPT_PATH .. 文件名)` 读取表盘附件。实机原生加载、XIP 映射和卸载仍待验证。详见[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)和[验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)。使用 `python3 probes/p67_m1/build.py` 可重建全部六个表盘。
+本地将 `SCRIPT_PATH` 指向空目录即可复现 ABI 和 Files 的结果。手环的实际资源存储方式仍未确认。当前无法依赖 `io.open(SCRIPT_PATH .. 文件名)` 读取表盘附件。实机原生加载、XIP 映射和卸载仍待验证。详见[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)和[验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)。使用 `python3 probes/p67_m1/build.py` 可重建全部七个表盘。
 
 ## 构建与测试
 

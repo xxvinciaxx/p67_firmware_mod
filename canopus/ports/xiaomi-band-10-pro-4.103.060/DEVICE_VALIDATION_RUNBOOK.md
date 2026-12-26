@@ -11,6 +11,29 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ---
 
+## M1 Lua built-ins at startup
+
+**Device result pending.** Confirm p67cn 4.103.060 in Settings. Transfer [Canopus Libs](../../../watchfaces/built/p67_060_m1_preload.bin), ID `979826040607`. Select it and photograph all six rows under **PRELOAD** and **LOADED**. No tap is needed. Restore your usual face afterwards. The firmware label is fixed at build time.
+
+The [single script](../../../probes/p67_m1/preload.lua) reads six fixed names before importing LVGL for display. The [fifth report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report) saw an LVGL preload function after the UI import. This test separates the startup state from changes caused by that import. It never lists other names, imports optional libraries, inspects their functions, reads files or calls a shell or native loader.
+
+| Column | YES | NO | ? |
+|---|---|---|---|
+| PRELOAD | A function is visible under this name in `package.preload`. | The entry is nil. | Table unavailable, read failed or unexpected type. |
+| LOADED | A truthy value is visible in `package.loaded`. | The value is nil or false. | Table unavailable or read failed. |
+
+The two controls are `lvgl` and `string`. [NuttX documents four optional modules](https://nuttx.apache.org/docs/latest/applications/interpreters/lua/index.html). The [openVela build definitions](https://github.com/open-vela/nuttx-apps/tree/17304318047a5e98938d40e833252d4603a9c922/interpreters/luamodules) use `cjson` for JSON, `lfs` for filesystem services, [`lsyslog`](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/interpreters/luamodules/luasyslog/Makefile#L57-L63) for logging and `luv` for libuv bindings. These are upstream options. Xiaomi's retail configuration may differ.
+
+A visible entry establishes neither its implementation language nor permission to run a supplied native binary. A negative pair leaves other searchers and vendor-specific bindings unresolved. No documented p67cn watchface contract for installing or unloading Canopus through these optional libraries was found. The [disabled loadlib result](#m1-lua-loadlib-check) still applies. Keep Track 1 blocked.
+
+### Host checks
+
+The openVela [initializer](https://github.com/open-vela/nuttx-apps/blob/17304318047a5e98938d40e833252d4603a9c922/interpreters/lua/nuttx_linit.c#L47-L76) uses [luaL_requiref](https://www.lua.org/manual/5.4/manual.html#luaL_requiref). A host build with the upstream C example `hello` showed **NO / YES** at startup. A Lua function explicitly placed in the preload table showed **YES / NO** before import and **YES / YES** afterwards. This explains why a preload-only check can miss a built-in.
+
+The [optional comparison](../../../tests/p67_lua_builtins.py) uses a host compiler, the [pinned openVela apps tree](https://github.com/open-vela/nuttx-apps/tree/17304318047a5e98938d40e833252d4603a9c922) and the `src` directory from a Lua 5.4.0 `make generic` build. It checks the four registration names and compiles the upstream initializer and example with a minimal generated library list. Run `python3 tests/p67_lua_builtins.py /path/to/nuttx-apps /path/to/lua-5.4.0/src`.
+
+The [packaged UI tests](../../../tests/p67_preload.lua) cover six simulated cases in the regular suite. The [two-interpreter comparison](#m1-lua-loadlib-check) also checks the pre-import timing with a real Lua package table and a preloaded mock UI on both reference builds.
+
 ## M1 NuttX access from a watchface
 
 **Blocked on retail p67cn 4.103.060 with watchface transfer alone.** The [stock AP checks](../../../tests/p67_native.py) confirm shell command records for module insertion and removal. I found no supported watchface API that invokes them. Native evidence stays `not_probed`. No new transfer is needed.

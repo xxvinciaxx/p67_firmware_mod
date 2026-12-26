@@ -24,12 +24,14 @@ FILES_OUTPUT = OUTPUT.with_name("p67_060_m1_files.bin")
 REPLAY_OUTPUT = OUTPUT.with_name("p67_060_m1_replay.bin")
 PACKAGE_OUTPUT = OUTPUT.with_name("p67_060_m1_package.bin")
 LOADLIB_OUTPUT = OUTPUT.with_name("p67_060_m1_loadlib.bin")
+PRELOAD_OUTPUT = OUTPUT.with_name("p67_060_m1_preload.bin")
 ENTRY = "_lua/xiaomi-band-10-pro/main.lua"
 SAMPLE = ENTRY.removesuffix("main.lua") + "sample.bin"
 # Mirror the SDK's p67.probe record with its descriptor cleared. Data only.
 FRAME = struct.pack("<4sI32s", b"CMR1", 0, b"p67.probe")
 PLAIN = SAMPLE.removesuffix("sample.bin") + "plain.bin"
 FACES = {
+    "preload": (PRELOAD_OUTPUT, "979826040607", "Canopus Libs", "preload.lua", {}),
     "loadlib": (LOADLIB_OUTPUT, "979826040606", "Canopus Link", "loadlib.lua", {}),
     "package": (PACKAGE_OUTPUT, "979826040605", "Canopus Lua", "package.lua", {}),
     "replay": (REPLAY_OUTPUT, "979826040604", "Canopus Replay", "replay.lua", {}),
