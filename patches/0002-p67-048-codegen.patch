@@ -1,0 +1,60 @@
+diff --git a/tools/canopus-core/src/generate.rs b/tools/canopus-core/src/generate.rs
+index 91b8891..7fc6147 100644
+--- a/tools/canopus-core/src/generate.rs
++++ b/tools/canopus-core/src/generate.rs
+@@ -25,7 +25,15 @@ pub fn outputs_for(targets_dir: &Path, pack: &TargetPack) -> Result<Vec<Output>>
+         .filter(|p| !p.as_os_str().is_empty())
+         .unwrap_or_else(|| PathBuf::from("."));
+     let root = targets_dir.join(&pack.target_id);
+-    let (symbols, types) = load_records(&root)?;
++    let (mut symbols, mut types) = load_records(&root)?;
++    // Make the p67 overlay reproducible across filesystem directory orders.
++    if matches!(
++        pack.target_id.as_str(),
++        "xiaomi-band-10-pro-3.101.048" | "xiaomi-band-10-pro-4.103.060"
++    ) {
++        symbols.sort_by(|a, b| a.symbol_id.cmp(&b.symbol_id));
++        types.sort_by(|a, b| a.type_id.cmp(&b.type_id));
++    }
+     let gen_dir = root.join("generated");
+     let family = pack
+         .family
+diff --git a/tools/canopus-core/src/target_config.rs b/tools/canopus-core/src/target_config.rs
+index b9a145e..cce7e92 100644
+--- a/tools/canopus-core/src/target_config.rs
++++ b/tools/canopus-core/src/target_config.rs
+@@ -1084,6 +1084,10 @@ impl<'a> TargetConfigGen<'a> {
+         self.address(map).is_some() && self.codegen_available(symbol)
+     }
+     fn platform_complete(&self, custom: bool) -> bool {
++        // Stock loader selection alone proves neither driver I/O nor the UI ABI.
++        if self.pack.target_id == "xiaomi-band-10-pro-4.103.060" {
++            return false;
++        }
+         // Stock modlib targets retain their established production contract. The
+         // explicit completeness gate below covers custom-loader targets, whose
+         // Supervisor embeds every firmware callable and allocator/MPU veneer.
+@@ -1116,6 +1120,9 @@ impl<'a> TargetConfigGen<'a> {
+         let mut out = String::new();
+         out.push_str("#ifndef CANOPUS_TARGET_CONFIG_H\n#define CANOPUS_TARGET_CONFIG_H\n\n#include <stdint.h>\n\n");
+         out.push_str(&format!("#define CANOPUS_TARGET_ID \"{}\"\n#define CANOPUS_TARGET_DEVICE_MODEL \"{}\"\n#define CANOPUS_TARGET_FIRMWARE_VERSION \"{}\"\n#define CANOPUS_TARGET_FIRMWARE_BUILD \\\n    \"{}\"\n#define CANOPUS_SUP_PLATFORM_COMPLETE {}\n", self.pack.target_id, self.pack.device_model, self.pack.firmware_version, self.pack.firmware_build, u8::from(complete)));
++        if self.pack.target_id == "xiaomi-band-10-pro-4.103.060" {
++            out.push_str("#define CANOPUS_MGR_P67_4060 1\n");
++        }
+         if custom {
+             out.push_str("#define CANOPUS_SUP_CUSTOM_LOADER 1\n");
+         }
+@@ -1136,7 +1143,12 @@ impl<'a> TargetConfigGen<'a> {
+             }
+             self.emit(&mut out, FW_UI_INPUT, false);
+             self.emit(&mut out, V8_TEXT_FONT, false);
+-            if self.pack.target_id == "xiaomi-band-10-pro-3.101.043" {
++            if matches!(
++                self.pack.target_id.as_str(),
++                "xiaomi-band-10-pro-3.101.043" | "xiaomi-band-10-pro-3.101.048"
++            ) {
++                // Preserve the p67 .048 overlay's existing UI and QuickApp layout.
++                // Each target supplies its own addresses. No other firmware inherits it.
+                 // Exact private image ABI: EVID-UI-1043-IMAGE-FIT-001.
+                 self.emit(&mut out, FW_UI_IMAGE_FIT, false);
+                 self.emit(&mut out, FW_UI_FONT, false);

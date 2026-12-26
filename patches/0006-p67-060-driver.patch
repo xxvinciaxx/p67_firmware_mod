@@ -1,0 +1,89 @@
+diff --git a/manager/service/canopus_supervisor_platform.c b/manager/service/canopus_supervisor_platform.c
+index 674d5ea1..a1e4006f 100644
+--- a/manager/service/canopus_supervisor_platform.c
++++ b/manager/service/canopus_supervisor_platform.c
+@@ -293,10 +293,35 @@ static int32_t sup_installer_write(void *filep, const void *buffer, uint32_t cou
+     return canopus_supervisor_installer_write(canopus_supervisor_get(), buffer, count);
+ }
+
++#ifdef CANOPUS_MGR_P67_4060
++/* .060 propagates inode reservation failures. Never preemptively remove
++ * either node. Retain ownership on a failed cleanup so it can be retried. */
++static unsigned p67_owned_nodes;
++static const char *const p67_paths[] = {CANOPUS_SUP_DEVICE_PATH, CANOPUS_SUP_INSTALLER_PATH};
++
++static int p67_release_nodes(void)
++{
++    int failure = 0;
++    for (unsigned i = 2; i-- > 0;) {
++        if (!(p67_owned_nodes & (1u << i))) continue;
++        int rc = CANOPUS_SUP_UNREGISTER_DRIVER(p67_paths[i]);
++        if (rc == 0) p67_owned_nodes &= ~(1u << i);
++        else failure = rc;
++    }
++    return failure;
++}
++#endif
++
+ static int sup_register_device(void *cookie)
+ {
+     typedef int (*open_fn)(const char *, int, ...);
+     typedef int (*close_fn)(int);
++#ifdef CANOPUS_MGR_P67_4060
++    open_fn open_file = (open_fn)(uintptr_t)CANOPUS_SUP_NUTTX_OPEN;
++    close_fn close_file = (close_fn)(uintptr_t)CANOPUS_SUP_NUTTX_CLOSE;
++    if (canopus_identity_guard() != 0) return -1;
++    if (p67_owned_nodes) return -17;
++#else
+     typedef int *(*errno_location_fn)(void);
+     open_fn open_file = (open_fn)(uintptr_t)CANOPUS_SUP_NUTTX_OPEN;
+     close_fn close_file = (close_fn)(uintptr_t)CANOPUS_SUP_NUTTX_CLOSE;
+@@ -307,6 +332,7 @@ static int sup_register_device(void *cookie)
+     int fd;
+     int rc;
+
++#endif
+     (void)cookie;
+ #ifdef CANOPUS_SUP_BAND11_BOOTSTRAP
+     canopus_hook_set_code_view(&s_hook_code_view);
+@@ -319,6 +345,21 @@ static int sup_register_device(void *cookie)
+     s_installer_fops.close = (void *)(uintptr_t)&sup_control_close;
+     s_installer_fops.read = (void *)(uintptr_t)&sup_installer_read;
+     s_installer_fops.write = (void *)(uintptr_t)&sup_installer_write;
++#ifdef CANOPUS_MGR_P67_4060
++    const file_operations *tables[] = {&s_fops, &s_installer_fops};
++    for (unsigned i = 0; i < 2; i++) {
++        int rc = sup_register_driver_exact(p67_paths[i], tables[i], NULL);
++        if (rc == 0) {
++            p67_owned_nodes |= 1u << i;
++            int fd = open_file(p67_paths[i], CANOPUS_SUP_NUTTX_O_RDONLY);
++            rc = fd < 0 ? -5 : close_file(fd);
++        }
++        if (rc != 0) {
++            int cleanup = p67_release_nodes();
++            return cleanup != 0 ? cleanup : rc;
++        }
++    }
++#else
+     /* The exact firmware wrapper discards inode_reserve failures and returns
+      * the inode-lock release result. Remove a stale same-name inode first so
+      * repeated loader attempts cannot be misreported as successful register. */
+@@ -365,6 +406,7 @@ static int sup_register_device(void *cookie)
+     rc = sup_register_driver_exact(CANOPUS_SUP_REGISTRY_DEVICE_PATH,
+                                    (const void *)&s_registry_fops, (void *)0);
+     if (rc != 0) return rc;
++#endif
+ #endif
+     (void)canopus_sup_l2_start();
+     return 0;
+@@ -373,7 +415,9 @@ static int sup_register_device(void *cookie)
+ static int sup_unregister_device(void *cookie)
+ {
+     (void)cookie;
+-#ifdef CANOPUS_SUP_RESIDENT_DRIVER
++#ifdef CANOPUS_MGR_P67_4060
++    return p67_release_nodes();
++#elif defined(CANOPUS_SUP_RESIDENT_DRIVER)
+     return -38; /* resident Supervisor: teardown is reboot, not an unverified ABI */
+ #else
+     (void)CANOPUS_SUP_UNREGISTER_DRIVER(CANOPUS_SUP_INSTALLER_PATH);

@@ -1,5 +1,5 @@
 -- p67 (小米手环 10 Pro) 一键户外骑行 + 心率广播表盘
--- 配合 Canopus 模块 ridehr v1.1.0 (/dev/ridehr) 使用
+-- 配合 Canopus 模块 ridehr v1.3.0 (/dev/ridehr) 使用
 local lvgl = require("lvgl")
 
 local C_BG       = 0x000000
@@ -148,7 +148,7 @@ lvgl.Label(btn_list, {
 -- ---- /dev/ridehr 通信逻辑 ----
 local DEV_PATH = "/dev/ridehr"
 local toast_until = 0
-local last_trigger = 0
+local last_trigger = nil
 local tick_count = 0
 
 local function now_sec()
@@ -182,10 +182,9 @@ end
 local function send_cmd(cmd, ok_msg)
   local now = now_sec()
   if cmd == "1" or cmd == "4" then
-    if now > 0 and (now - last_trigger) < 2 then
+    if last_trigger and now >= last_trigger and now - last_trigger < 2 then
       return
     end
-    last_trigger = now
   end
 
   local f, err = io.open(DEV_PATH, "wb")
@@ -193,16 +192,17 @@ local function send_cmd(cmd, ok_msg)
     show_toast("请先激活 Canopus/ridehr", C_ERR, 4)
     return
   end
-  local ok = pcall(function()
-    f:write(cmd)
-    f:flush()
-    f:close()
+  -- Lua I/O can return nil plus an error without throwing. Always close once.
+  local ok, sent = pcall(function()
+    return f:write(cmd) and f:flush()
   end)
-  if ok then
+  local closed, result = pcall(function() return f:close() end)
+  if ok and sent and closed and result then
+    if (cmd == "1" or cmd == "4") and now > 0 then last_trigger = now end
+    if cmd == "0" then last_trigger = nil end
     show_toast(ok_msg, C_OK, 3)
   else
-    pcall(function() f:close() end)
-    show_toast("发送指令失败", C_ERR, 3)
+    show_toast("指令失败，请检查状态", C_ERR, 3)
   end
 end
 
@@ -223,19 +223,19 @@ end
 
 -- 绑定按钮事件
 btn_ride:onClicked(function()
-  pcall(send_cmd, "1", "✓ 正在开启广播并进入骑行...")
+  pcall(send_cmd, "1", "✓ 已提交骑行请求")
 end)
 
 btn_on:onClicked(function()
-  pcall(send_cmd, "2", "✓ 已开启 BLE 心率广播")
+  pcall(send_cmd, "2", "✓ 已请求开启心率广播")
 end)
 
 btn_off:onClicked(function()
-  pcall(send_cmd, "0", "✓ 已关闭 BLE 心率广播")
+  pcall(send_cmd, "0", "✓ 已请求关闭心率广播")
 end)
 
 btn_list:onClicked(function()
-  pcall(send_cmd, "4", "✓ 正在打开运动列表...")
+  pcall(send_cmd, "4", "✓ 已请求打开运动列表")
 end)
 
 -- 立即刷新一次并启动 1 秒时钟定时器

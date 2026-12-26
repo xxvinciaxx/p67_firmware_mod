@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""打包小米手环 10 Pro 一键骑行表盘 (.bin) 并与 ridehr v1.1.0 打包为多文件 zip"""
+"""打包小米手环 10 Pro 一键骑行表盘 (.bin) 并与 ridehr 打包为多文件 zip"""
+import argparse
 import json
+import tomllib
+import tarfile
 import struct
 import zipfile
 from pathlib import Path
@@ -35,9 +38,23 @@ def _def(index: int, typ: int, offset: int, length: int) -> bytes:
 
 
 def main() -> None:
-    root = Path("/working_dir/c_dba44d4b9df420f2")
-    inter = root / "artifacts/file_generation/ttl=63d/intermediate/p67_probe"
-    out_dir = root / "artifacts/file_generation/ttl=63d/output"
+    inter = Path(__file__).resolve().parent
+    root = inter.parents[1]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--module", type=Path, required=True)
+    parser.add_argument("--output", type=Path, default=root / "canopus/modules/ridehr/build/suite")
+    args = parser.parse_args()
+    out_dir = args.output
+    with tarfile.open(args.module) as pkg:
+        manifest = json.load(pkg.extractfile("manifest.json"))
+    version = tomllib.loads((root / "canopus/modules/ridehr/Canopus.toml").read_text())["module"]["version"]
+    target = "xiaomi-band-10-pro-3.101.048"
+    legacy = tomllib.loads((root / "canopus/targets" / target / "target.toml").read_text())
+    if (manifest["module_id"] != "ridehr" or manifest["version"] != version or
+            len(manifest["artifacts"]) != 1 or manifest["artifacts"][0]["target_id"] != target or
+            manifest["artifacts"][0]["firmware_sha256"] != legacy["firmware_sha256"] or
+            manifest["target_pack_revision"] != legacy["revision"]):
+        raise ValueError("Expected the current RideHR module for the legacy .048 supervisor")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     ref = (inter / "ref.bin").read_bytes()
@@ -105,33 +122,11 @@ def main() -> None:
     out_bin = out_dir / "p67_048_ridehr_wf.bin"
     out_bin.write_bytes(buf)
 
-    canopus_mod = root / "Canopus/modules/ridehr/dist/ridehr-1.1.0.canopus"
-    assert canopus_mod.exists(), f"Missing {canopus_mod}"
-
-    readme_txt = (
-        "小米手环 10 Pro (3.101.048) 一键骑行表盘 + ridehr v1.1.0 套件\n"
-        "=============================================================\n\n"
-        "包含文件：\n"
-        "1. ridehr-1.1.0.canopus\n"
-        "   - 在 v1.0.4 稳定版基础上新增 /dev/ridehr 字符设备接口\n"
-        "   - 支持从表盘直接触发：'1' 一键广播+户外骑行、'2' 仅开广播、'0' 关广播、'4' 广播+运动列表\n"
-        "   - 保留 Canopus Manager 内原有界面，两种入口均可正常使用\n\n"
-        "2. p67_048_ridehr_wf.bin\n"
-        "   - 小米手环 10 Pro (336x480) 日用表盘，带时间/日期、Canopus 就绪指示灯与一键骑行按钮\n"
-        "   - 零 Flash 修改，纯通过 /dev/ridehr 调用 ridehr 模块\n\n"
-        "安装步骤：\n"
-        "1. 先在 AstroBox 的 Canopus 中升级安装 ridehr-1.1.0.canopus（如手环重启过，请先启动 Canopus）。\n"
-        "2. 通过 AstroBox 安装表盘 p67_048_ridehr_wf.bin 并切换到该表盘。\n"
-        "3. 表盘顶部显示「● ridehr 已就绪」后，直接点击绿色「一键户外骑行」按钮即可。\n"
-    )
-    readme_path = inter / "ridehr_suite_README.txt"
-    readme_path.write_text(readme_txt, encoding="utf-8")
-
-    out_zip = out_dir / "p67_048_ridehr_suite.zip"
+    out_zip = out_dir / f"p67_048_ridehr-{version}-legacy.zip"
     with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(canopus_mod, arcname="ridehr-1.1.0.canopus")
-        zf.write(out_bin, arcname="p67_048_ridehr_wf.bin")
-        zf.write(readme_path, arcname="README.txt")
+        zf.write(args.module, arcname=f"ridehr-{version}.canopus")
+        zf.write(out_bin, arcname=out_bin.name)
+        zf.write(inter / "ridehr_suite_README.txt", arcname="README.txt")
 
     w, h = struct.unpack_from("<HH", buf, preview_off + 4)
     print(json.dumps({
@@ -140,7 +135,7 @@ def main() -> None:
         "magic": hex(struct.unpack_from("<I", buf, 0)[0]),
         "preview": [w, h],
         "lua_len": len(lua_bytes),
-        "canopus_size": canopus_mod.stat().st_size,
+        "canopus_size": args.module.stat().st_size,
         "out_zip": str(out_zip),
         "zip_size": out_zip.stat().st_size,
     }, ensure_ascii=False, indent=2))

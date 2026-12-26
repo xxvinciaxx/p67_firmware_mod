@@ -1,5 +1,6 @@
-# xiaomi-band-10-pro-3.101.048 — Xiaomi Band 10 Pro firmware 3.101.043
-# Static exact-IDB recovery; device gates remain pending.
+# p67cn 3.101.048, legacy supervisor receipt compatibility (revision 8).
+# firmware_sha256 below is the .043 AP baseline used by that supervisor.
+# It does not authenticate .048. Use tools/prepare_p67.py --ap-048 for a new pair.
 schema = 1
 target_id = "xiaomi-band-10-pro-3.101.048"
 family = "xiaomi-band-10-pro"

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-P67-4060-REL-001",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+  "device": "not_probed",
+  "rel_call": "0x0ca41d74",
+  "rel": "0x0ca45398",
+  "rela_call": "0x0ca41e82",
+  "rela": "0x0ca45688",
+  "observations": [
+    "The REL binder passes a relocation record, resolved symbol, destination and zero. The dispatch at 0x0ca453a6 indexes 103 halfwords by the low byte of r_info.",
+    "The separate RELA helper returns -38. Types 22 and 23 store the symbol value directly. Type 3, R_ARM_REL32, takes the unsupported branch.",
+    "Only the Thumb fixture subset is allowed. The differential test compares linked section bytes with LLD. No inference about maximum module size, on-device loading or long branch reach."
+  ]
+}

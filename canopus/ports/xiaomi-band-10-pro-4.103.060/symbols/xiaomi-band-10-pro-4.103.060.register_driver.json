@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "symbol_id": "xiaomi-band-10-pro-4.103.060.register_driver",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "name": "register_driver",
+  "kind": "function",
+  "instruction_set": "thumb",
+  "prototype": "int (const char *, const void *, unsigned int, void *)",
+  "proof": {
+    "static": "recovered",
+    "device": "not_probed",
+    "evidence_ids": [
+      "EVID-P67-4060-DRIVER-001"
+    ]
+  },
+  "policy": "restricted",
+  "status": "STATIC_RECOVERED",
+  "approval_state": "PENDING",
+  "provenance": {
+    "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+    "evidence_ids": [
+      "EVID-P67-4060-DRIVER-001"
+    ],
+    "source": "Both null and zero pass path, operations, mode 0666 and null private data. The registration wrapper propagates a negative reservation result."
+  },
+  "entry_address": "0x0ca03394"
+}

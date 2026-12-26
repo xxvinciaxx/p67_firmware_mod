@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "symbol_id": "xiaomi-band-10-pro-4.103.060.rmmod",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "name": "rmmod",
+  "kind": "function",
+  "instruction_set": "thumb",
+  "prototype": "int (void *)",
+  "proof": {
+    "static": "recovered",
+    "device": "not_probed",
+    "evidence_ids": [
+      "EVID-P67-4060-MODLIB-001"
+    ]
+  },
+  "policy": "restricted",
+  "status": "STATIC_RECOVERED",
+  "approval_state": "PENDING",
+  "provenance": {
+    "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+    "evidence_ids": [
+      "EVID-P67-4060-MODLIB-001"
+    ],
+    "source": "4.103.060 NSH call at 0x0c208f8e, tail branch to 0x0ca434b8. Static signature candidate only."
+  },
+  "entry_address": "0x0ca68628"
+}

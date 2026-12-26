@@ -1,0 +1,74 @@
+# Offline stock modlib candidate. Relocation subset tested in isolation. No approved firmware calls.
+schema = 1
+target_id = "xiaomi-band-10-pro-4.103.060"
+status = "frozen"
+family = "xiaomi-band-10-pro"
+device_family = "xiaomi-smart-band"
+device_model = "Xiaomi Band 10 Pro"
+board_revision = "p67cn"
+os_family = "nuttx-derived"
+architecture = "armv8-m.main"
+cpu = "cortex-m33"
+instruction_set = "thumb2"
+endianness = "little"
+float_abi = "soft"
+loader = "nuttx-modlib-elf32-rel"
+firmware_sha256 = "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f"
+firmware_version = "4.103.060"
+firmware_build = "CONBINE_LTALM078_T4.103.060"
+identity_terminator = "line"
+module_abi = 1
+relocation_profile = "p67-4060-thumb-rel-v1"
+revision = 4
+capabilities = []
+
+# Verification constraints for local zero-import fixtures. Size limit unknown.
+[loader_profile]
+elf_class = 32
+elf_machine = "ARM"
+elf_type = "ET_REL"
+endianness = "little"
+constructor_discovery = "init_array"
+symbol_imports = "none"
+max_size = 0
+alignment = 4
+persistent_autoload = false
+
+[[loader_profile.relocations]]
+name = "R_ARM_NONE"
+arm_type = 0
+
+[[loader_profile.relocations]]
+name = "R_ARM_ABS32"
+arm_type = 2
+
+[[loader_profile.relocations]]
+name = "R_ARM_THM_CALL"
+arm_type = 10
+
+[[loader_profile.relocations]]
+name = "R_ARM_THM_JUMP24"
+arm_type = 30
+
+[[loader_profile.relocations]]
+name = "R_ARM_TARGET1"
+arm_type = 38
+
+[[loader_profile.relocations]]
+name = "R_ARM_PREL31"
+arm_type = 42
+
+[[loader_profile.relocations]]
+name = "R_ARM_THM_MOVW_ABS_NC"
+arm_type = 47
+
+[[loader_profile.relocations]]
+name = "R_ARM_THM_MOVT_ABS"
+arm_type = 48
+
+[provenance]
+source_repo = "p67cn_4.103.060.bin / vela_ap.bin"
+source_findings = [
+  "NSH command handlers lead to stock modlib and constructor loops. See EVID-P67-4060-REL-001 for the offline relocation subset.",
+  "Architecture and ABI fields are family assumptions pending hardware validation.",
+]

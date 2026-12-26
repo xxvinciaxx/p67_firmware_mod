@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "evidence_id": "EVID-P67-4060-RIDEHR-001",
+  "target_id": "xiaomi-band-10-pro-4.103.060",
+  "firmware_sha256": "b9506f022a33fc54cc62af0458ae7f130e7b84f9e800d3e41279ac5c52cffa2f",
+  "device": "not_probed",
+  "sport_callback": "0x0c76c8e8",
+  "watchface_event": 71,
+  "sports_pages": {
+    "home_list": "0x0cebb378",
+    "waiting": "0x0cebaf28",
+    "realtime": "0x0ceba480",
+    "setting_details": "0x0cebc420"
+  },
+  "hr_control": "0x00170015",
+  "hr_message_bytes": 204,
+  "sport_end": "0x00160021",
+  "observations": [
+    "Watchface callback reads an event pointer at +8 and two payload words. Type zero opens the sports list. For nonzero types the stock controller can choose waiting (3), realtime (5) or reject the request. Page 6 is setting_details.",
+    "Settings start and stop check bit 0 at context +12. They clear 204-byte messages before sending. The sports-end subscriber uses a separate callback slot. Do not assume that the flag confirms BLE advertising or that the subscriber guarantees cleanup.",
+    "Cycling type, payload context semantics, navigation result, lifetime, request ownership and end-of-ride delivery remain unverified. No callable addresses are approved.",
+    "outdoor_cycling is independently established as sport_type 6 via by://watch.sportmode/outdoor_riding at 0x0cdf0a20 and verified enabled (bit 0 = 1, flags 0x021001f3) in the 256-entry sport hash table at 0x2ce0e2d0 (hash (type * 0x5dfbbbaa) >> 24 in 0x0c9283a4).",
+    "wf_launch_sport_cb (0x0c76c8e8) copies payload->type and payload->extra onto its own stack before invoking page router 0x200eaf20 (+8 for type==0, +4 for type!=0), confirming synchronous consumption of stack-allocated event/payload structs.",
+    "HR broadcast start (0x0c731a3c) and stop (0x0c731b7c) are void->void functions operating on context 0x2010c9c0 (flags byte at +12, bit 0 = requested). Message buffer is 204 bytes (0xcc): u32 0x00170015 at +0, u8 data_type at +4, sent via 0x0c8f1ae4(msg, 0, 0).",
+    "sports_end_notify_cb (0x0c731925) only invokes the reminder callback at [0x2010c9bc] and does not stop HR broadcast. start (0x0c731a3c) does not call reg_bt_cb (0x0c73196c); device probe must verify whether [0x2010c9c0+0] is initialized at boot."
+  ],
+  "outdoor_cycling": {
+    "sport_type": 6,
+    "uri_table_entry": "0x0cdf0a20",
+    "uri_string": "by://watch.sportmode/outdoor_riding",
+    "sport_lookup_fn": "0x0c9283a4",
+    "sport_hash_table": "0x2ce0e2d0",
+    "descriptor_entry": "0x2ce0f630",
+    "descriptor_flags": "0x021001f3"
+  },
+  "page_router": "0x200eaf20",
+  "hr_broadcast": {
+    "ctx": "0x2010c9c0",
+    "ctx_getter": "0x0c731b54",
+    "flags_offset": 12,
+    "requested_bit": 0,
+    "vtable_rom": "0x0ceb479c",
+    "vtable_ram": "0x200df970",
+    "start_fn": "0x0c731a3c",
+    "stop_fn": "0x0c731b7c",
+    "reg_bt_cb_fn": "0x0c73196c",
+    "sub_sport_end_fn": "0x0c7319f0",
+    "unsub_sport_end_fn": "0x0c7319b4",
+    "sports_end_notify_cb": "0x0c731925",
+    "ipc_send_fn": "0x0c8f1ae4",
+    "data_types": {
+      "start_adv": 1,
+      "stop_adv": 2,
+      "disconnect_gatt": 3,
+      "send_sub": 6,
+      "send_unsub": 7
+    }
+  }
+}
