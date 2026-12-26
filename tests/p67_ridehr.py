@@ -83,6 +83,10 @@ def check_ap(ap):
         (0x0c731a48, "ands", "r4, r1, #1"),
         (0x0c731aa4, "orr", "r3, r3, #1"),
         (0x0c731bc2, "bic", "ip, ip, #1"),
+        (0x0c8f1ff6, "ldr.w", "r2, [r8, #8]"),
+        (0x0c8f2000, "bl", "#0xcaaddfc"),
+        (0x0c8f2028, "bl", "#0xcaad650"),
+        (0x0c912750, "bl", "#0xc911a24"),
     ):
         op = ins(at)
         assert (op.mnemonic, op.op_str) == (mnemonic, op_str), (hex(at), op.mnemonic, op.op_str)

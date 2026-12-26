@@ -71,6 +71,8 @@ def check_ap(ap):
         (0x0ca033d8, "str", "r6, [r2, #0x20]"),
         (0x0ca13c74, "mvn", "r4, #0x10"),
         (0x0ca13a38, "mvn", "r0, #0xf"),
+        (0x0c9f0668, "movs", "r2, #5"),
+        (0x0c9f066c, "bl", "#0xca2bd2c"),
     ):
         op = ins(at)
         assert (op.mnemonic, op.op_str) == (mnemonic, op_str), (hex(at), op.mnemonic, op.op_str)

@@ -187,7 +187,9 @@
       "frees_temp_copy_on_success": true,
       "frees_temp_copy_on_failure": true,
       "null_safe_icon_paths": true,
-      "return_on_failure": 0
+      "return_on_failure": 0,
+      "list_node_alloc_fn": "0x0c596cd0",
+      "list_node_bytes": 112
     },
     "page_teardown_semantics": {
       "on_pause_disp": "0x0c86dd6c",

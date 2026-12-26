@@ -44,6 +44,13 @@
     "fops_extra_slots_seen": {
       "offset_28_null": "0x0c9f0655",
       "offset_28_zero": "0x0c9f06e9"
+    },
+    "poll_slot_verified": {
+      "offset": 28,
+      "dev_null_poll": "0x0c9f0654",
+      "dev_zero_poll": "0x0c9f06e8",
+      "poll_notify_fn": "0x0ca2bd2c",
+      "events_mask": 5
     }
   }
 }

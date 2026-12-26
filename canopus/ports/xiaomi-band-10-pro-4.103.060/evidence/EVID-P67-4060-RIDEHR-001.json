@@ -83,6 +83,12 @@
     ],
     "stop_cleanup_event": "0x00160055",
     "ipc_wrapper_fn": "0x0c8f14e4",
-    "ipc_wrapper_bytes": 276
+    "ipc_wrapper_bytes": 276,
+    "ipc_builder_fn": "0x0c8f1f64",
+    "ipc_sync_encoded_before_return": true,
+    "ipc_pb_size_fn": "0x0caaddfc",
+    "ipc_pb_ostream_fn": "0x0caad650",
+    "stop_cleanup_fn": "0x0c912734",
+    "stop_cleanup_remove_fn": "0x0c911a24"
   }
 }

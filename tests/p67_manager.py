@@ -135,6 +135,8 @@ class Manager(unittest.TestCase):
             (0x0c86d77e, "ldr", "r0, [r6, #0x38]"),
             (0x0c86f272, "b.w", "#0xc86f19c"),
             (0x0c86f1d4, "ldr", "r3, [r0, #0x14]"),
+            (0x0c8a5b0a, "movs", "r1, #0x70"),
+            (0x0c8a5b0c, "bl", "#0xc596cd0"),
         ):
             op = ins(addr)
             self.assertEqual((op.mnemonic, op.op_str), (mnemonic, op_str), hex(addr))
