@@ -4,16 +4,16 @@
 
 | 固件 | 适用范围 |
 |---|---|
-| p67cn 3.101.048 | [RideHR 1.3.0 测试包](releases/p67_048_ridehr-1.3.0-legacy.zip)，供现有 rev 8 Canopus Supervisor 使用 |
+| p67cn 3.101.048 | [RideHR 1.3.1 测试包](releases/p67_048_ridehr-1.3.1-legacy.zip)，供现有 rev 8 Canopus Supervisor 使用 |
 | p67cn 3.101.043 | 静态分析与原厂表盘资源基准 |
 | p67cn 4.103.060 | [原生加载器、Manager 与 RideHR 离线验证](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md)，无可安装版本 |
 
 **禁止跨固件安装。** 新版已通过主机测试与构建校验，未经手环实测。rev 8 使用 .043 的 AP 摘要作为历史安装凭据，运行时仍检查 .048 版本和构建号。仓库没有 .048 完整 AP，无法独立验证其摘要。详见 [审查与移植记录](P67_REVIEW.md)。
 
-### 使用 RideHR 1.3.0
+### 使用 RideHR 1.3.1
 
-1. 解压测试包，在现有 .048 Canopus 中安装并启用模块。重启手环后重新启动 Canopus，确认管理器状态行显示 1.3.0。仅停用再启用不会热更新模块。Flash 开机持久化保持关闭。
-2. 可直接使用管理器或包内的 Lua 表盘。后者通过 `/dev/ridehr` 提交请求。广播状态表示已请求，实际 BLE 广播需在接收端确认。
+1. 解压测试包，在现有 .048 Canopus 中安装并启用模块。重启手环后重新启动 Canopus，确认管理器状态行显示 1.3.1。仅停用再启用不会热更新模块。Flash 开机持久化保持关闭。
+2. 管理器可直接使用。包内 Lua 表盘需要先在管理器中开启「允许本地控制」，默认关闭，停用模块或重启后失效。开启后，任何能写入 `/dev/ridehr` 的本地程序均可控制心率广播和运动导航。关闭开关只阻止后续请求，已开启的广播需单独关闭。实际 BLE 广播需在接收端确认。
 3. 默认保留指南针。使用旧版数据环岛或流光数据自行车图标时，可临时开启「替换指南针」。该设置只在本次运行有效，其他指南针入口也可能触发骑行。旧版 v2 压缩包中的模块为 1.2.0。
 4. 启动过程中关广播会取消后续导航。启动失败时仅回退本次启动所请求的广播。结束运动后请检查广播状态。
 
@@ -106,11 +106,11 @@ python3 tools/prepare_p67.py ../Canopus-p67 --legacy-048
 (
   cd ../Canopus-p67
   CC=clang LD=ld.lld target/debug/canopus package --build --manifest modules/ridehr/Canopus.toml
-  target/debug/canopus package verify modules/ridehr/dist/ridehr-1.3.0.canopus
+  target/debug/canopus package verify modules/ridehr/dist/ridehr-1.3.1.canopus
   CANOPUS_TARGET=xiaomi-band-10-pro-3.101.048 CC=clang sh scripts/build_canopus_supervisor.sh
 )
 tests/run.sh ../Canopus-p67
-python3 probes/p67_probe/build_ridehr_wf.py --module ../Canopus-p67/modules/ridehr/dist/ridehr-1.3.0.canopus
+python3 probes/p67_probe/build_ridehr_wf.py --module ../Canopus-p67/modules/ridehr/dist/ridehr-1.3.1.canopus
 python3 watchfaces/patch_p67_shortcuts.py --output canopus/modules/ridehr/build/faces
 ```
 

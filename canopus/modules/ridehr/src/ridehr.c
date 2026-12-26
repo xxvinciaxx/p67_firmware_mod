@@ -11,7 +11,7 @@
 #endif
 #include "canopus_ui.h"
 #include "canopus_strings.h"
-#define RIDEHR_VERSION "1.3.0"
+#define RIDEHR_VERSION "1.3.1"
 
 #ifndef CANOPUS_HOST
 /* Exact 3.101.048 dependencies, never shared with the HyperOS 4 port. */
@@ -265,7 +265,31 @@ static int32_t set_compass(uint8_t enabled)
 }
 
 /* ---- /dev/ridehr char driver for Watchface one-tap trigger ---- */
-static int ridehr_open(void *filep) { (void)filep; return s_ctx ? 0 : CANOPUS_SVC_ERR_STATE; }
+/* The VFS does not identify a particular watchface. Only the Manager
+ * grants local control. Revocation blocks even previously opened fds. */
+enum { LOCAL_ALLOWED = 1u, LOCAL_WRITING = 2u, LOCAL_PENDING = 4u };
+static unsigned s_local;
+
+static unsigned local_allowed(void)
+{
+    return __atomic_load_n(&s_local, __ATOMIC_ACQUIRE) & LOCAL_ALLOWED;
+}
+
+static unsigned local_checked(void)
+{
+    return !!(__atomic_load_n(&s_local, __ATOMIC_ACQUIRE) & (LOCAL_ALLOWED | LOCAL_PENDING));
+}
+
+static unsigned revoke_local(void)
+{
+    return __atomic_fetch_and(&s_local, LOCAL_WRITING, __ATOMIC_ACQ_REL);
+}
+
+static int ridehr_open(void *filep)
+{
+    (void)filep;
+    return local_allowed() ? 0 : CANOPUS_SVC_ERR_ACCESS;
+}
 static int ridehr_close(void *filep) { (void)filep; return 0; }
 
 static int32_t ridehr_write(void *filep, const char *buf, size_t buflen)
@@ -273,14 +297,19 @@ static int32_t ridehr_write(void *filep, const char *buf, size_t buflen)
     (void)filep;
     if (!buflen) return 0;
     if (!buf || buflen != 1) return CANOPUS_SVC_ERR_ARGUMENT;
+    unsigned expected = LOCAL_ALLOWED;
+    if (!__atomic_compare_exchange_n(&s_local, &expected, LOCAL_ALLOWED | LOCAL_WRITING,
+                                     0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+        return expected & LOCAL_ALLOWED ? CANOPUS_SVC_ERR_BUSY : CANOPUS_SVC_ERR_ACCESS;
     int32_t rc;
     switch (*buf) {
     case '1': rc = launch(0, 1); break;
     case '4': rc = launch(0, 0); break;
     case '2': rc = set_hr(1); break;
     case '0': rc = set_hr(0); break;
-    default: return CANOPUS_SVC_ERR_ARGUMENT;
+    default: rc = CANOPUS_SVC_ERR_ARGUMENT; break;
     }
+    __atomic_fetch_and(&s_local, ~LOCAL_WRITING, __ATOMIC_RELEASE);
     return rc ? rc : 1;
 }
 
@@ -294,6 +323,7 @@ static const struct p67_file_operations g_ridehr_fops = {
     .reserved = { 0, 0, 0, 0, 0, 0 },
 };
 
+#define RIDEHR_LOCAL_CONTROL 1
 #define RIDEHR_COMPASS 1
 static int ride_available(void) { return 1; }
 #include "ridehr_ui.h"
@@ -302,6 +332,7 @@ static int32_t on_prepare(const struct canopus_context_v1 *ctx) { (void)ctx; ret
 
 static int32_t on_deactivate(const struct canopus_context_v1 *ctx)
 {
+    if (revoke_local() & LOCAL_WRITING) return CANOPUS_SVC_ERR_BUSY;
     s_ctx = 0;
     set_compass(0);
     if (s_busy) finish_sequence(CANOPUS_SVC_ERR_STATE);
@@ -345,7 +376,7 @@ static int32_t on_activate(const struct canopus_context_v1 *ctx)
     rc = canopus_ui_set_localized_entry(ctx, &entry, STR_ENTRY_LABEL);
     if (rc) goto fail;
     s_ui_registered = 1;
-    rc = canopus_fw_register_driver("/dev/ridehr", &g_ridehr_fops, 0666u, 0);
+    rc = canopus_fw_register_driver("/dev/ridehr", &g_ridehr_fops, 0600u, 0);
     if (rc) goto fail;
     s_drv_registered = 1;
     s_failed = 0;

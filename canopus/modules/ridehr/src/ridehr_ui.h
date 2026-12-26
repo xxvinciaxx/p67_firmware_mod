@@ -13,7 +13,7 @@ static uint32_t text_len(const char *text)
     return n;
 }
 
-enum { EV_LAUNCH_RIDE = 1, EV_LAUNCH_LIST, EV_TOGGLE_HR, EV_REFRESH, EV_COMPASS };
+enum { EV_LAUNCH_RIDE = 1, EV_LAUNCH_LIST, EV_TOGGLE_HR, EV_REFRESH, EV_COMPASS, EV_LOCAL };
 
 /* ---- Canopus Manager UI ---- */
 static int32_t render(const struct canopus_context_v1 *ctx, struct canopus_ui_context_v1 *ui)
@@ -64,6 +64,14 @@ static int32_t render(const struct canopus_context_v1 *ctx, struct canopus_ui_co
         sizeof(refresh), ref_lbl, text_len(ref_lbl), "", 0u, EV_REFRESH, 1u
     };
 
+#ifdef RIDEHR_LOCAL_CONTROL
+    const char *local_lbl = TR(ctx, LOCAL);
+    const char *local_hint = TR(ctx, LOCAL_HINT);
+    struct canopus_ui_switch_row_props_v1 local = {
+        sizeof(local), local_lbl, text_len(local_lbl),
+        local_hint, text_len(local_hint), EV_LOCAL, local_checked(), 1u
+    };
+#endif
     int32_t rc = ctx->ui->tree_begin(ui, &tree);
     if (rc != CANOPUS_UI_OK) return rc;
     rc = ctx->ui->navigation_page(tree, 1u, &page);
@@ -74,6 +82,9 @@ static int32_t render(const struct canopus_context_v1 *ctx, struct canopus_ui_co
     if (rc == CANOPUS_UI_OK) rc = ctx->ui->action_row(tree, 6u, &refresh);
 #ifdef RIDEHR_COMPASS
     if (rc == CANOPUS_UI_OK) rc = ctx->ui->switch_row(tree, 7u, &compass);
+#endif
+#ifdef RIDEHR_LOCAL_CONTROL
+    if (rc == CANOPUS_UI_OK) rc = ctx->ui->switch_row(tree, 8u, &local);
 #endif
     if (rc == CANOPUS_UI_OK) rc = ctx->ui->end(tree);
     if (rc == CANOPUS_UI_OK) return ctx->ui->tree_commit(tree);
@@ -103,6 +114,27 @@ static int32_t on_event(const struct canopus_context_v1 *ctx, struct canopus_ui_
     case EV_TOGGLE_HR: rc = set_hr(!is_hr_broadcast_on()); break;
 #ifdef RIDEHR_COMPASS
     case EV_COMPASS: rc = set_compass(!s_router_hooked); break;
+#endif
+#ifdef RIDEHR_LOCAL_CONTROL
+    case EV_LOCAL: {
+        if (!s_ctx || ctx != s_ctx || event->key != 8u) return CANOPUS_UI_ERR_ARGUMENT;
+        if (local_allowed()) {
+            revoke_local();
+            return render(ctx, ui);
+        }
+        /* Publish permission only after a successful UI commit. A concurrent
+         * deactivation clears the pending bit and cannot be undone here. */
+        unsigned expected = 0;
+        if (!__atomic_compare_exchange_n(&s_local, &expected, LOCAL_PENDING,
+                                         0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED))
+            return CANOPUS_UI_ERR_DISABLED;
+        rc = render(ctx, ui);
+        expected = LOCAL_PENDING;
+        if (!__atomic_compare_exchange_n(&s_local, &expected, rc ? 0 : LOCAL_ALLOWED,
+                                         0, __ATOMIC_RELEASE, __ATOMIC_RELAXED))
+            return CANOPUS_UI_ERR_DISABLED;
+        return rc;
+    }
 #endif
     case EV_REFRESH: break;
     default: return CANOPUS_UI_ERR_ARGUMENT;

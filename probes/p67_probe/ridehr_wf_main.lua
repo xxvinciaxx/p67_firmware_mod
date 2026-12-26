@@ -1,5 +1,5 @@
 -- p67 (小米手环 10 Pro) 一键户外骑行 + 心率广播表盘
--- 配合 Canopus 模块 ridehr v1.3.0 (/dev/ridehr) 使用
+-- 配合 Canopus 模块 ridehr v1.3.1 (/dev/ridehr) 使用
 local lvgl = require("lvgl")
 
 local C_BG       = 0x000000
@@ -175,7 +175,7 @@ local function refresh_status()
   if check_ready() then
     status_lbl:set { text = "● ridehr 已就绪", text_color = C_OK }
   else
-    status_lbl:set { text = "● 未就绪(请启用Canopus)", text_color = C_WARN }
+    status_lbl:set { text = "● 请检查模块和本地控制", text_color = C_WARN }
   end
 end
 
@@ -189,7 +189,7 @@ local function send_cmd(cmd, ok_msg)
 
   local f, err = io.open(DEV_PATH, "wb")
   if not f then
-    show_toast("请先激活 Canopus/ridehr", C_ERR, 4)
+    show_toast("请启用模块和本地控制", C_ERR, 4)
     return
   end
   -- Lua I/O can return nil plus an error without throwing. Always close once.

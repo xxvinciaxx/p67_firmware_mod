@@ -21,4 +21,7 @@ for _,f in ipairs({"write","flush","close","write!","flush!","close!",""}) do
   actions[1]()
   assert(count == 1 and (f == "" and last:find("✓") or f ~= "" and last:find("失败")), f)
 end
-print("Lua I/O tests passed")
+io.open=function() return nil, "permission denied" end
+actions[2]()
+assert(last:find("本地控制"))
+print("Lua I/O and disabled local control tests passed")

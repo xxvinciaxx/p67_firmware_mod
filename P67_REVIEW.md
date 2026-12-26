@@ -6,6 +6,8 @@ Reviewed commit `80d95a2`, RideHR 1.2.1 and [Canopus e311190](https://github.com
 
 ## Changes since review
 
+RideHR 1.3.1 addresses the local control issue reported by Daybreak scan `8ff3ea98` on .048. The Manager now requires session consent before accepting external commands. The driver requests mode `0600` and checks consent again on every command, including writes on existing handles. The watchface has no distinct authenticated identity. Enabling the switch allows every local writer with access to the node to control broadcasting and sport navigation. Revoke the permission and stop any ongoing broadcast separately. The host tests cover both UI commit failure and revocation during a write. Actual VFS permission enforcement and watchface compatibility remain unverified on hardware. The .060 model has no such driver.
+
 RideHR 1.3.0 adds transactional activation, checked timers, rollback for new broadcasts, cancel-on-stop, explicit command errors, localized status, and opt-in session-only Compass routing. Lua checks each I/O result. Generated .048 headers now retain the UI and QuickApp definitions. The stock watchface builder includes its codec and updates the main header title. The version 1.2.1 observations below describe the original snapshot. Source line numbers in this section refer to that snapshot.
 
 The .048 rev 8 build retains its original receipt digest for compatibility. The optional rev 9 workflow requires a trusted .048 AP. No exact .048 digest was inferred from the baseline. The .060 frozen port now has ARM tests for identity, stock registration, native Manager and RideHR. Current findings supersede the original exploration plan below. See [the port notes](canopus/ports/xiaomi-band-10-pro-4.103.060/README.md).
