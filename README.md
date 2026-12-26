@@ -52,6 +52,19 @@
 | **RideHR** | `outdoor_cycling = 6`（`by://watch.sportmode/outdoor_riding`），`wf_launch_sport_cb` 同步栈拷贝，HR 广播 `0x2010c9c0`（`reg_bt_cb` 幂等、bit0 保护、stop `3→2→7` IPC）与指南针 (`app_id=24`) 隔离 | `EVID-P67-4060-RIDEHR-001.json`、`tests/p67_ridehr.py` |
 | **Core OS / LVGL v9 / 字体** | NuttX VFS/堆/时间、libuv、`property_*`、`screen_*`、`wakelock_*`、`vibratord`，以及 66 个 LVGL v9 / LVX / UIKit 字体管理原语（含 54 项重定位 VMA 与 48 项 veneer 交叉验证） | `EVID-P67-4060-CORE-001.json`、`tests/p67_core.py` |
 
+### HyperOS 4（`4.103.060`）开发 Roadmap
+
+离线静态分析与仿真基准已基本就绪，但 `.060` 目标仍处于冻结态（`platform completeness = 0`、`"device": "not_probed"`）。距离实机可用的 HyperOS 4 Canopus 安装器需按以下里程碑推进：
+
+| 阶段 | 核心目标 | 当前状态 | 关键门槛 / 产出 |
+|---|---|---|---|
+| **M0 · 离线静态与仿真基准** | `.060` 固件身份校验、8 种 REL 重定位、Modlib/VFS、Manager（84B/168B/112B/`+116`）、RideHR（`outdoor_cycling=6` / `0x2010c9c0`）与启动热代码搬运（ITCM/PSRAM）静态证据与离线断言 | **已完成** | `tests/run_060.sh` 全绿、[`DEVICE_VALIDATION_RUNBOOK.md`](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md) 就绪 |
+| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | 需要手环实机与可用的 HyperOS 4 临时加载入口 |
+| **M2 · 解冻 Target 与最小 Supervisor** | 根据 M1 实机日志批准 Modlib/Driver 符号 `callable_address`，解除 `target.toml` 冻结并重新运行 `canopus target generate` | 未开始 | 产出首个可在 `.060` 运行的内存态 Supervisor（boot persistence 与 L2 保持关闭） |
+| **M3 · Track 2（Native Manager 实机）** | 实测 Manager 注册、UI 所属线程与 `lv_timer_handler`（PSRAM VMA）投递同线程性、`+116`（`0x4b`）返回手势、112B 通知与页面 teardown | 未开始 | 确认无跨线程 LVGL 竞态、无内存/定时器泄漏 |
+| **M4 · Track 3（RideHR 实机）** | 实测指南针（`app_id=24`）隔离、冷启动 `[0x2010c9c0+0]` 回调状态、`outdoor_cycling=6` 跳转、真实 BLE `0x180D` 广播及取消/已有广播保护 | 未开始 | 产出 `.060` 可用的 RideHR `.canopus` 模块 |
+| **M5 · 安装器与 Beta 发布** | 封装 `.060` 专用安装器（强校验 `CONBINE_LTALM078_T4.103.060` 防错刷、标准回滚脚本），再单独评估是否开放 L2 与开机持久化 | 未开始 | 面向 `p67cn 4.103.060` 的可分发安装器测试包 |
+
 ## 构建与测试
 
 从本仓库根目录执行。需要 Python 3.11+、Rust/Cargo、LLVM Clang、LLD 和 Lua。macOS 使用 Homebrew LLVM 时，将其 bin 目录放在 PATH 前面。准备脚本只接受干净的固定版本上游目录。
