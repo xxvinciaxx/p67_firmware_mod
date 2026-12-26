@@ -1,5 +1,6 @@
 /* Exercise the real Supervisor mailbox through its registered driver callbacks.
  * The VFS is modeled and the .060 image is only used as read-only identity data. */
+#define P67_SUPERVISOR_LIFECYCLE 1
 #include "p67_vfs_model.h"
 
 #if CANOPUS_SUP_PLATFORM_COMPLETE
@@ -12,22 +13,20 @@ uint8_t requests[2][CANOPUS_TRANSPORT_V2_HEADER_SIZE];
 uint8_t replies[2][CANOPUS_TRANSPORT_V2_HEADER_SIZE + CANOPUS_QUERY_DEVICE_SIZE];
 
 #define CHECK(cond) do { if (!(cond)) return __LINE__; } while (0)
-int exercise(void)
+static int exchanges(struct canopus_supervisor_v1 *sup)
 {
     struct canopus_proto_request_v1 req = {
         .magic = CANOPUS_PROTO_MAGIC, .struct_size = CANOPUS_PROTO_REQUEST_SIZE,
         .abi_major = CANOPUS_ABI_MAJOR, .abi_minor = CANOPUS_ABI_MINOR,
         .command = CANOPUS_CMD_QUERY_DEVICE
     };
-    CHECK(canopus_supervisor_init(&supervisor, 1, &platform, 0) == 0);
-    CHECK(sup_register_device(NULL) == 0 && registrations == 2);
     CHECK(!handles[0] && !handles[1]);
     CHECK(model_open("/dev/canopus", 1) == 3);
     CHECK(model_read(3, replies[0], full) == -1);
     CHECK(model_close(3) == 0);
     for (unsigned i = 0; i < 2; ++i) {
         /* A completed query can still report a previous operation's error. */
-        if (i) supervisor.error_code = CANOPUS_SUP_ERR_LOAD;
+        if (i) sup->error_code = CANOPUS_SUP_ERR_LOAD;
         req.request_id = i + 1;
         CHECK(canopus_transport_v2_encode_request(&req, 0, requests[i], header) == (int)header);
         CHECK(model_open("/dev/canopus", 2) == 3);
@@ -52,12 +51,128 @@ int exercise(void)
         CHECK(opcode == req.command && resp.request_id == req.request_id);
         CHECK(resp.result_state == CANOPUS_RESULT_COMPLETED && offset == header);
         CHECK(resp.payload_size == CANOPUS_QUERY_DEVICE_SIZE);
-        CHECK(supervisor.module_count == 0 && supervisor.loading_slot == -1);
+        CHECK(sup->module_count == 0 && sup->loading_slot == -1);
     }
     CHECK(!handles[0] && !handles[1]);
-    CHECK(sup_unregister_device(NULL) == 0);
-    CHECK(removals == 2 && !invalid && !nodes[0] && !nodes[1]);
-    CHECK(model_open("/dev/canopus", 1) == -2);
-    CHECK(model_open("/canopus/install", 1) == -2);
+    return 0;
+}
+
+/* These boundaries are provided by the linker, as for a static C runtime. */
+typedef void (*lifecycle_fn)(void);
+extern lifecycle_fn __init_array_start[], __init_array_end[];
+extern lifecycle_fn __fini_array_start[], __fini_array_end[];
+
+enum scenario {
+    FRESH, WRONG_BUILD, CONTROL_TAKEN, INSTALLER_TAKEN, VERIFY_FAILED,
+    REGISTRY_IO, REGISTRY_CORRUPT, REGISTRY_ENABLED, BUSY_ROLLBACK
+};
+static enum scenario current;
+static int restores, loads;
+
+static int load(void *cookie, uint32_t slot, const char *name, uint32_t lifecycle)
+{
+    (void)cookie; (void)slot; (void)name; (void)lifecycle;
+    loads++;
+    return -1;
+}
+
+static int restore(void *cookie, uint8_t *data, uint32_t size)
+{
+    restores++;
+    if (cookie || !data || size != CANOPUS_SUP_REGISTRY_SIZE ||
+        !nodes[0] || !nodes[1] || handles[0] || handles[1]) {
+        invalid++;
+        return -1;
+    }
+    /* Even a fully registered pair must reject I/O during recovery. */
+    check_blocked(nodes[0]);
+    check_blocked(nodes[1]);
+    if (canopus_supervisor_restore_after_boot() != -1) invalid++;
+    if (current == BUSY_ROLLBACK) {
+        if (model_open(p67_paths[0], 1) != 3) invalid++;
+        return -1;
+    }
+    if (current == REGISTRY_IO) return -1;
+    if (current == REGISTRY_CORRUPT) {
+        canopus_memset(data, 0, size);
+        return 0;
+    }
+    if (current == REGISTRY_ENABLED) {
+        /* Serialize one enabled slot using the pinned registry encoder. */
+        static struct canopus_supervisor_v1 prior;
+        prior.module_count = 1;
+        prior.modules[0].state = CANOPUS_STATE_READY;
+        prior.modules[0].version = 7;
+        prior.modules[0].intent = CANOPUS_SUP_INTENT_ENABLED;
+        canopus_memcpy(prior.modules[0].module_id, "sample", 7);
+        return canopus_supervisor_serialize_registry(&prior, data, size);
+    }
+    return 1; /* no previous registry */
+}
+
+const struct canopus_sup_platform_v1 canopus_sup_platform = {
+    .target_id = CANOPUS_TARGET_ID,
+    .register_device = sup_register_device,
+    .unregister_device = sup_unregister_device,
+    .restore = restore,
+    .load_module = load,
+};
+
+int exercise(enum scenario scenario)
+{
+    current = scenario;
+    if (scenario == CONTROL_TAKEN) nodes[0] = &foreign;
+    if (scenario == INSTALLER_TAKEN) nodes[1] = &foreign;
+    if (scenario == VERIFY_FAILED) fail_open = 1;
+    CHECK(__init_array_end - __init_array_start == 1);
+    CHECK(__fini_array_end - __fini_array_start == 1);
+    __init_array_start[0]();
+    struct canopus_supervisor_v1 *sup = canopus_supervisor_get();
+    CHECK(!invalid && !loads && sup);
+    if (scenario == WRONG_BUILD) {
+        CHECK(!sup->abi && !registrations && !restores);
+    } else {
+        CHECK(sup->abi == CANOPUS_SUP_ABI && sup->platform == &canopus_sup_platform);
+        CHECK(registrations == (scenario == CONTROL_TAKEN ? 1 : 2));
+        CHECK(restores == (scenario == FRESH || scenario >= REGISTRY_IO));
+    }
+    if (scenario == FRESH || scenario == REGISTRY_ENABLED) {
+        CHECK(!sup->error_code && nodes[0] && nodes[1] && !removals);
+        CHECK(canopus_p67_devices_ready());
+        /* A repeated constructor must leave the registered instance intact. */
+        __init_array_start[0]();
+        CHECK(registrations == 2 && restores == 1 && !invalid && !loads);
+        if (scenario == FRESH) {
+            int rc = exchanges(sup);
+            if (rc) return rc;
+        } else {
+            CHECK(sup->module_count == 1 && sup->modules[0].version == 7);
+            CHECK(sup->modules[0].intent == CANOPUS_SUP_INTENT_ENABLED);
+            CHECK(!canopus_strcmp((const char *)sup->modules[0].module_id, "sample"));
+            CHECK(!sup->modules[0].descriptor && sup->loading_slot == -1);
+        }
+    } else {
+        CHECK(!canopus_p67_devices_ready() && canopus_supervisor_restore_after_boot() == -1);
+        CHECK(nodes[0] == (scenario == CONTROL_TAKEN ? &foreign : NULL));
+        CHECK(nodes[1] == (scenario == INSTALLER_TAKEN ? &foreign : NULL));
+        if (restores) {
+            CHECK((int32_t)sup->error_code == CANOPUS_SUP_ERR_REGISTRY && sup->registry_restore_failed);
+            CHECK(removals == 2);
+        }
+        if (scenario == BUSY_ROLLBACK) {
+            CHECK(p67_release_error == -16 && model_read(3, replies[0], full) == -19);
+            CHECK(!model_close(3));
+            nodes[0] = &foreign;
+        }
+    }
+    __fini_array_start[0]();
+    CHECK(!canopus_p67_devices_ready() && canopus_supervisor_restore_after_boot() == -1);
+    CHECK(!invalid && !loads && !handles[0] && !handles[1]);
+    CHECK(removals == (scenario == WRONG_BUILD || scenario == CONTROL_TAKEN ? 0 :
+                       scenario == INSTALLER_TAKEN ? 1 : 2));
+    CHECK(nodes[0] == (scenario == CONTROL_TAKEN || scenario == BUSY_ROLLBACK ? &foreign : NULL));
+    CHECK(nodes[1] == (scenario == INSTALLER_TAKEN ? &foreign : NULL));
+    if (!nodes[0]) CHECK(model_open(p67_paths[0], 1) == -2);
+    if (!nodes[1]) CHECK(model_open(p67_paths[1], 1) == -2);
     return 0;
 }

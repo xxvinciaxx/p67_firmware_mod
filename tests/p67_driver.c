@@ -31,6 +31,7 @@ enum scenario {
 
 int exercise(enum scenario scenario)
 {
+    CHECK(canopus_p67_publish_devices() == -19);
     if (scenario == WRONG_BUILD) {
         CHECK(sup_register_device(NULL) < 0 && !registrations);
         return 0;
@@ -45,6 +46,7 @@ int exercise(enum scenario scenario)
             fail_open = -1;
         } else {
             CHECK(!sup_register_device(NULL));
+            CHECK(!canopus_p67_publish_devices());
             if (scenario == BUSY_UNREGISTER || writer) {
                 CHECK(model_open(p67_paths[idx], writer ? 2 : 1) == idx + 3);
             } else if (scenario == LOST_PATH) {
@@ -56,6 +58,7 @@ int exercise(enum scenario scenario)
             }
             CHECK(sup_unregister_device(NULL) == expected);
         }
+        CHECK(canopus_p67_publish_devices() == -19);
         CHECK(!nodes[1 - idx]);
         if (scenario == REMOVE_ERROR) {
             CHECK(nodes[idx] == &s_fops);
@@ -89,6 +92,10 @@ int exercise(enum scenario scenario)
     fail_open = -1;
     CHECK(!sup_register_device(NULL) && nodes[0] && nodes[1]);
     CHECK(sup_register_device(NULL) == -17);
+    check_blocked(nodes[0]);
+    check_blocked(nodes[1]);
+    CHECK(!canopus_p67_publish_devices());
+    CHECK(canopus_p67_publish_devices() == -19);
     uint32_t buffer = 0;
     for (int i = 0; i < 2; i++) {
         CHECK(model_open(p67_paths[i], 1) == i + 3);

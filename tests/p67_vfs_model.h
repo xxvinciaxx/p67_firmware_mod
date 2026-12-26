@@ -29,13 +29,19 @@ static int32_t canopus_fw_write(int, const void *, uint32_t);
 #define CANOPUS_SUP_RMMOD 0
 void *canopus_fw_mm_memalign_default(uint32_t, uint32_t);
 void canopus_fw_mm_free_default(void *);
+/* Keep only the real driver hooks. Other device services are unavailable
+ * to the offline constructor, including native loading and persistence. */
+#define canopus_sup_platform unused_device_platform
 #include "canopus_supervisor_platform.c"
+#undef canopus_sup_platform
 
+#ifndef P67_SUPERVISOR_LIFECYCLE
 static struct canopus_supervisor_v1 supervisor;
 struct canopus_supervisor_v1 *canopus_supervisor_get(void) { return &supervisor; }
-int canopus_sup_l2_start(void) { return 0; }
-
 static const struct canopus_sup_platform_v1 platform = {.target_id = CANOPUS_TARGET_ID};
+#endif
+int canopus_sup_l2_start(void) { return CANOPUS_SVC_ERR_UNSUPPORTED; }
+
 static const file_operations *nodes[2], *handles[2];
 static const file_operations foreign;
 static int access_mode[2];
@@ -64,7 +70,7 @@ static int model_register(const char *path, const void *table, unsigned mode, vo
 {
     int idx = index_of(path);
     registrations++;
-    if (idx < 0 || !table || mode != 0666 || priv) return -22;
+    if (idx < 0 || !table || mode != 0600 || priv) return -22;
     if (nodes[idx]) return -17;
     const file_operations *f = table;
     if (!f->open || !f->close || !f->read || !f->write || f->readv || f->writev) return -22;

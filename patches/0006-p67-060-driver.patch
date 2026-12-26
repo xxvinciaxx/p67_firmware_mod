@@ -1,9 +1,97 @@
+diff --git a/manager/service/canopus_supervisor_module.c b/manager/service/canopus_supervisor_module.c
+index a8973001..1b64ab83 100644
+--- a/manager/service/canopus_supervisor_module.c
++++ b/manager/service/canopus_supervisor_module.c
+@@ -8,6 +8,11 @@
+ #include "canopus_supervisor.h"
+ #include "canopus_supervisor_platform.h"
+ #include "canopus_veneer.h"
++#include "canopus_target_config.h"
++#ifdef CANOPUS_MGR_P67_4060
++extern int canopus_p67_publish_devices(void);
++extern int canopus_p67_devices_ready(void);
++#endif
+ #ifdef CANOPUS_SUP_BAND9_BOOTSTRAP
+ #include "canopus_band9_loader_config.h"
+ #define CANOPUS_SUP_CTOR_IDENTITY_FAILED -201
+@@ -60,6 +65,9 @@ struct canopus_supervisor_v1 *canopus_supervisor_get(void)
+
+ int canopus_supervisor_restore_after_boot(void)
+ {
++#ifdef CANOPUS_MGR_P67_4060
++    if (!canopus_p67_devices_ready()) return -1;
++#endif
+     if (g_module_activation_started) {
+         return 0;
+     }
+@@ -72,6 +80,9 @@ __attribute__((constructor))
+ #endif
+ static void canopus_sup_ctor(void)
+ {
++#ifdef CANOPUS_MGR_P67_4060
++    if (g_device_registered) return;
++#endif
+     if (canopus_identity_guard() != 0) {
+         canopus_sup_publish_ctor_status(CANOPUS_SUP_CTOR_IDENTITY_FAILED);
+         return;
+@@ -80,6 +91,9 @@ static void canopus_sup_ctor(void)
+         canopus_sup_publish_ctor_status(CANOPUS_SUP_CTOR_INIT_FAILED);
+         return;
+     }
++#ifdef CANOPUS_MGR_P67_4060
++    if (!canopus_sup_platform.unregister_device) return;
++#endif
+     if (canopus_sup_platform.register_device == 0) {
+         canopus_sup_publish_ctor_status(
+             CANOPUS_SUP_CTOR_REGISTER_HOOK_MISSING);
+@@ -105,15 +119,29 @@ static void canopus_sup_ctor(void)
+             return;
+         }
+     }
++#ifndef CANOPUS_MGR_P67_4060
+     g_device_registered = 1;
+     canopus_sup_publish_ctor_status(0);
++#endif
+     /* Preserve the registry-visible slot table during boot, but do not load
+      * enabled third-party modules here. Stock `insmod` executes constructors on
+      * a 7.9 KiB stack; nested Rust modules belong on the first Manager page's
+      * regular UI task. */
+     if (canopus_supervisor_restore_registry_metadata(&g_sup) != 0) {
+         g_sup.error_code = CANOPUS_SUP_ERR_REGISTRY;
++#ifdef CANOPUS_MGR_P67_4060
++        /* No commands or deferred activation against a partial registry. */
++        (void)canopus_sup_platform.unregister_device(0);
++        return;
++#endif
++    }
++#ifdef CANOPUS_MGR_P67_4060
++    if (canopus_p67_publish_devices() != 0) {
++        (void)canopus_sup_platform.unregister_device(0);
++        return;
+     }
++    g_device_registered = 1;
++#endif
+ }
+
+ #if defined(CANOPUS_SUP_BAND11_BOOTSTRAP) || defined(CANOPUS_SUP_OWNED_BOOTSTRAP)
 diff --git a/manager/service/canopus_supervisor_platform.c b/manager/service/canopus_supervisor_platform.c
-index 674d5ea1..f7f1004d 100644
+index 674d5ea1..216a30db 100644
 --- a/manager/service/canopus_supervisor_platform.c
 +++ b/manager/service/canopus_supervisor_platform.c
-@@ -221,8 +221,24 @@ static int sup_register_driver_exact(const char *path, const void *fops,
+@@ -214,15 +214,36 @@ static int sup_register_driver_exact(const char *path, const void *fops,
+     }
+     unlock_result = unlock_inode();
+     return result != 0 ? result : unlock_result;
++#else
++#ifdef CANOPUS_MGR_P67_4060
++    /* Request owner-only access for both command endpoints. */
++    return CANOPUS_SUP_REGISTER_DRIVER(path, fops, 0600u, private_data);
+ #else
+     return CANOPUS_SUP_REGISTER_DRIVER(path, fops,
+                                         CANOPUS_SUP_DEVICE_MODE,
+                                         private_data);
  #endif
++#endif
  }
 
 +#ifdef CANOPUS_MGR_P67_4060
@@ -27,7 +115,7 @@ index 674d5ea1..f7f1004d 100644
      (void)filep;
      return 0;
  }
-@@ -235,6 +251,9 @@ static int sup_control_close(void *filep)
+@@ -235,6 +256,9 @@ static int sup_control_close(void *filep)
 
  static int32_t sup_control_read(void *filep, void *buffer, uint32_t count)
  {
@@ -37,7 +125,7 @@ index 674d5ea1..f7f1004d 100644
      (void)filep;
      (void)canopus_sup_l2_start();
      return canopus_supervisor_device_read(canopus_supervisor_get(), buffer, count);
-@@ -242,6 +261,9 @@ static int32_t sup_control_read(void *filep, void *buffer, uint32_t count)
+@@ -242,6 +266,9 @@ static int32_t sup_control_read(void *filep, void *buffer, uint32_t count)
 
  static int32_t sup_control_write(void *filep, const void *buffer, uint32_t count)
  {
@@ -47,7 +135,7 @@ index 674d5ea1..f7f1004d 100644
      const struct canopus_module_registration_v1 *registration;
      struct canopus_supervisor_v1 *sup = canopus_supervisor_get();
      int rc;
-@@ -266,6 +288,9 @@ static int32_t sup_control_write(void *filep, const void *buffer, uint32_t count
+@@ -266,6 +293,9 @@ static int32_t sup_control_write(void *filep, const void *buffer, uint32_t count
 
  static int32_t sup_installer_read(void *filep, void *buffer, uint32_t count)
  {
@@ -57,7 +145,7 @@ index 674d5ea1..f7f1004d 100644
      (void)filep;
      (void)canopus_sup_l2_start();
      return canopus_supervisor_installer_read(canopus_supervisor_get(), buffer, count);
-@@ -288,15 +313,49 @@ static int32_t sup_registry_device_read(void *filep, void *buffer, uint32_t coun
+@@ -288,15 +318,63 @@ static int32_t sup_registry_device_read(void *filep, void *buffer, uint32_t coun
 
  static int32_t sup_installer_write(void *filep, const void *buffer, uint32_t count)
  {
@@ -76,6 +164,20 @@ index 674d5ea1..f7f1004d 100644
 +static unsigned p67_owned_nodes;
 +static int p67_release_error;
 +static const char *const p67_paths[] = {CANOPUS_SUP_DEVICE_PATH, CANOPUS_SUP_INSTALLER_PATH};
++
++int canopus_p67_devices_ready(void)
++{
++    return p67_admission() == P67_READY;
++}
++
++/* Only the constructor may publish the pair after metadata recovery. */
++int canopus_p67_publish_devices(void)
++{
++    unsigned expected = P67_VERIFYING;
++    if (p67_owned_nodes != 3u || p67_release_error) return -19;
++    return __atomic_compare_exchange_n(&p67_driver_state, &expected, P67_READY,
++                                       0, __ATOMIC_RELEASE, __ATOMIC_RELAXED) ? 0 : -19;
++}
 +
 +static int p67_release_nodes(void)
 +{
@@ -107,7 +209,7 @@ index 674d5ea1..f7f1004d 100644
      typedef int *(*errno_location_fn)(void);
      open_fn open_file = (open_fn)(uintptr_t)CANOPUS_SUP_NUTTX_OPEN;
      close_fn close_file = (close_fn)(uintptr_t)CANOPUS_SUP_NUTTX_CLOSE;
-@@ -307,6 +366,7 @@ static int sup_register_device(void *cookie)
+@@ -307,6 +385,7 @@ static int sup_register_device(void *cookie)
      int fd;
      int rc;
 
@@ -115,7 +217,7 @@ index 674d5ea1..f7f1004d 100644
      (void)cookie;
  #ifdef CANOPUS_SUP_BAND11_BOOTSTRAP
      canopus_hook_set_code_view(&s_hook_code_view);
-@@ -319,6 +379,23 @@ static int sup_register_device(void *cookie)
+@@ -319,6 +398,22 @@ static int sup_register_device(void *cookie)
      s_installer_fops.close = (void *)(uintptr_t)&sup_control_close;
      s_installer_fops.read = (void *)(uintptr_t)&sup_installer_read;
      s_installer_fops.write = (void *)(uintptr_t)&sup_installer_write;
@@ -134,12 +236,11 @@ index 674d5ea1..f7f1004d 100644
 +            return cleanup != 0 ? cleanup : rc;
 +        }
 +    }
-+    __atomic_store_n(&p67_driver_state, P67_READY, __ATOMIC_RELEASE);
 +#else
      /* The exact firmware wrapper discards inode_reserve failures and returns
       * the inode-lock release result. Remove a stale same-name inode first so
       * repeated loader attempts cannot be misreported as successful register. */
-@@ -365,6 +442,7 @@ static int sup_register_device(void *cookie)
+@@ -365,6 +460,7 @@ static int sup_register_device(void *cookie)
      rc = sup_register_driver_exact(CANOPUS_SUP_REGISTRY_DEVICE_PATH,
                                     (const void *)&s_registry_fops, (void *)0);
      if (rc != 0) return rc;
@@ -147,7 +248,7 @@ index 674d5ea1..f7f1004d 100644
  #endif
      (void)canopus_sup_l2_start();
      return 0;
-@@ -373,7 +451,9 @@ static int sup_register_device(void *cookie)
+@@ -373,7 +469,9 @@ static int sup_register_device(void *cookie)
  static int sup_unregister_device(void *cookie)
  {
      (void)cookie;
