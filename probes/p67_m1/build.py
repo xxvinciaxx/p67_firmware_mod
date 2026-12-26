@@ -6,6 +6,11 @@ import sys
 import tempfile
 import tomllib
 
+if __package__:
+    from .replay import records
+else:
+    from replay import records
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PACKER = HERE.parent / "p67_probe"
@@ -16,12 +21,14 @@ TARGET = ROOT / "canopus/ports/xiaomi-band-10-pro-4.103.060/target.toml"
 OUTPUT = ROOT / "watchfaces/built/p67_060_m1_preflight.bin"
 ABI_OUTPUT = OUTPUT.with_name("p67_060_m1_abi.bin")
 FILES_OUTPUT = OUTPUT.with_name("p67_060_m1_files.bin")
+REPLAY_OUTPUT = OUTPUT.with_name("p67_060_m1_replay.bin")
 ENTRY = "_lua/xiaomi-band-10-pro/main.lua"
 SAMPLE = ENTRY.removesuffix("main.lua") + "sample.bin"
 # Mirror the SDK's p67.probe record with its descriptor cleared. Data only.
 FRAME = struct.pack("<4sI32s", b"CMR1", 0, b"p67.probe")
 PLAIN = SAMPLE.removesuffix("sample.bin") + "plain.bin"
 FACES = {
+    "replay": (REPLAY_OUTPUT, "979826040604", "Canopus Replay", "replay.lua", {}),
     "preflight": (OUTPUT, "979826040601", "Canopus M1", "main.lua", {}),
     "abi": (ABI_OUTPUT, "979826040602", "Canopus ABI", "abi.lua", {SAMPLE: FRAME}),
     "files": (FILES_OUTPUT, "979826040603", "Canopus Files", "files.lua",
@@ -69,6 +76,15 @@ def build(out, variant="preflight"):
     script = (HERE / script_name).read_text()
     for key in ("firmware_version", "firmware_build"):
         script = script.replace("@" + key + "@", target[key])
+    if variant == "replay":
+        script = script.replace("@target_id@", target["target_id"])
+        for label, data in records(target["target_id"]).items():
+            # Fixed-width Lua decimal escapes preserve embedded zeroes and signed fields.
+            literal = "".join(f"\\{byte:03d}" for byte in data)
+            token = f"@{label}@"
+            if script.count(token) != 1:
+                raise ValueError(f"Expected one {label} literal")
+            script = script.replace(token, literal)
     resources = {ENTRY: script.encode(), **assets}
     with tempfile.TemporaryDirectory() as tmp:
         image = Path(tmp, "preview.bin")

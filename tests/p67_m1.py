@@ -1,5 +1,6 @@
-"""Run the packaged watchfaces with the exact .060 AP property file."""
+"""Run the three file-based watchfaces and the self-contained protocol replay."""
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -7,7 +8,8 @@ import tempfile
 from p67_identity import PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
-from build import ABI_OUTPUT, FILES_OUTPUT, OUTPUT, SAMPLE, PLAIN, build, contents
+from build import ABI_OUTPUT, FILES_OUTPUT, OUTPUT, REPLAY_OUTPUT, ENTRY, SAMPLE, PLAIN, build, contents
+from replay import records
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -46,4 +48,17 @@ with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, Path(name).name).write_bytes(data)
     subprocess.run(["lua", Path(__file__).with_name("p67_files.lua"), tmp, props.decode(), empty],
                    check=True)
+    assert not any(empty.iterdir())
+
+    script = build(path, "replay")
+    assert path.read_bytes() == REPLAY_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+    assert contents(path) == {ENTRY: script}
+    assert b"\x7fELF" not in path.read_bytes() and script.isascii()
+    # Decode the four literals independently of the builder. Only protocol data is embedded.
+    literals = re.findall(rb'"((?:\\[0-9]{3})+)"', script)
+    embedded = [bytes(int(v) for v in data.split(b"\\")[1:]) for data in literals]
+    fixtures = records(PACK["target_id"])
+    assert embedded == [fixtures[k] for k in ("query1", "query2", "reply1", "reply2")]
+    lua.write_bytes(script)
+    subprocess.run(["lua", Path(__file__).with_name("p67_replay.lua"), lua], cwd=empty, check=True)
     assert not any(empty.iterdir())

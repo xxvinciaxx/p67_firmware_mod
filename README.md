@@ -65,9 +65,15 @@
 | **M4 · Track 3（RideHR 实机）** | 实测指南针（`app_id=24`）隔离、冷启动 `[0x2010c9c0+0]` 回调状态、`outdoor_cycling=6` 跳转、真实 BLE `0x180D` 广播及取消/已有广播保护 | 未开始 | 产出 `.060` 可用的 RideHR `.canopus` 模块 |
 | **M5 · 安装器与 Beta 发布** | 封装 `.060` 专用安装器（强校验 `CONBINE_LTALM078_T4.103.060` 防错刷、标准回滚脚本），再单独评估是否开放 L2 与开机持久化 | 未开始 | 面向 `p67cn 4.103.060` 的可分发安装器测试包 |
 
+### M1 · 单脚本协议回放（待实测）
+
+只需传输 [Canopus Replay](watchfaces/built/p67_060_m1_replay.bin)（ID `979826040604`）。确认表盘名称后点 **Run replay**，记录标题及六行结果，再切回原表盘。正常结果为 `REPLAY OK` 且六行均为 `OK`。无需重复前三次实测。
+
+表盘仅包含一个 Lua 脚本，内嵌两组 CPC2 查询和应答样本。离线测试用 Cortex-M33 仿真执行实际 Supervisor 查询处理代码，逐字节核对全部 320 字节。表盘测试不访问文件或 shell，不携带原生模块。显示的版本号来自测试数据，`-6` 是模拟的历史错误。回放成功不代表已连接手环上的 Supervisor。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-self-contained-replay)
+
 ### M1 · 表盘传输实测结论
 
-**同一固件和传输方式无需重复测试。** 三次实测均通过 `/etc/build.prop` 的完整版本号和构建 ID 校验。
+**同一固件和传输方式无需重复以下三项测试。** 三次实测均通过 `/etc/build.prop` 的完整版本号和构建 ID 校验。
 
 | 表盘 | 实测结果 |
 |---|---|
@@ -75,7 +81,7 @@
 | [Canopus ABI](watchfaces/built/p67_060_m1_abi.bin) | 字节序 `LE`、整数宽度 `4/4/4` 与内存中的 CMR1 编解码均通过，样本文件显示 `READ ?`。 |
 | [Canopus Files](watchfaces/built/p67_060_m1_files.bin) | `SAME /`。启动与点击时的路径一致，末尾已有斜杠。脚本自身、两次二进制样本和纯文本对照均在打开时返回 `OPEN 2`，未读取内容。 |
 
-本地将 `SCRIPT_PATH` 指向空目录即可复现后两次结果。手环的实际资源存储方式仍未确认。当前无法依赖 `io.open(SCRIPT_PATH .. 文件名)` 读取表盘附件。实机原生加载、XIP 映射和卸载仍待验证。详见[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)和[验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)。使用 `python3 probes/p67_m1/build.py` 可重建三个表盘。
+本地将 `SCRIPT_PATH` 指向空目录即可复现后两次结果。手环的实际资源存储方式仍未确认。当前无法依赖 `io.open(SCRIPT_PATH .. 文件名)` 读取表盘附件。实机原生加载、XIP 映射和卸载仍待验证。详见[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)和[验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)。使用 `python3 probes/p67_m1/build.py` 可重建全部四个表盘。
 
 ## 构建与测试
 

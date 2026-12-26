@@ -10,6 +10,8 @@ The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check)
 
 The [third device report](M1_DEVICE_LOG.md) shows `SAME /` and four `OPEN 2` results. The [file check](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check) could read the build properties but could not reopen its own script or either data file through `SCRIPT_PATH`. No further transfer of these faces is needed. M1 still needs a supported native execution interface.
 
+The [self-contained replay](DEVICE_VALIDATION_RUNBOOK.md#m1-self-contained-replay) removes the file and shell dependencies. It displays results for test data only. A first watchface result is pending.
+
 ## Supervisor mailbox test
 
 Run `uv run --python 3.13 --with unicorn tests/p67_mailbox.py /path/to/Canopus` after staging. The [C harness](../../../tests/p67_mailbox.c) links the pinned Supervisor, its protocol and control code for Cortex-M33. It calls the real in-memory device read and write handlers with a target-only platform table. No firmware, device nodes or hardware callbacks are present. The upstream host define disables boot integration.
