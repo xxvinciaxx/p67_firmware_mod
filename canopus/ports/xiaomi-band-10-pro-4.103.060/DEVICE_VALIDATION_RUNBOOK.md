@@ -43,7 +43,9 @@ I found no documented way to run a developer-supplied native module through the 
 | Built-in Lua routines | The [Lua packing formats](https://www.lua.org/manual/5.3/manual.html#6.4.2) permit native byte order and C integer width checks if the band exposes them. Test support on the actual watchface. |
 | Cortex-M33 emulation | The repository executes the compiled SDK with modeled file I/O on the host. Only a 40-byte comparison sample with a zero descriptor is included alongside the Lua script. |
 
-### Run the separate data test
+### Reproduce the separate data test
+
+The [second hardware report](M1_DEVICE_LOG.md) matched all rows except `Sample file`, which showed `READ ?`. Use the file check below for the next transfer.
 
 1. Confirm p67cn 4.103.060 in Settings. Transfer [Canopus ABI](../../../watchfaces/built/p67_060_m1_abi.bin), ID `979826040602`. Check the name because the preview is shared with the first face.
 2. Select it and tap **Run check** once. Photograph the headline and all six rows. Restore the previous face. If transfer or rendering fails, record that stage instead.
@@ -59,7 +61,28 @@ I found no documented way to run a developer-supplied native module through the 
 
 `N/A` means a codec is missing. `ERROR` means the individual check raised a Lua exception. `CHECK ROWS` means at least one expected value was unconfirmed. `DATA OK` confirms data handling only. No registration took place. This leaves live properties, XIP, loader permissions, cache behavior and VFS teardown open. The next native test requires a supported execution interface for this model and build.
 
-Run `python3 probes/p67_m1/build.py` to reproduce both watchfaces. The offline suite checks the package bytes and replays the Lua using the stock AP properties. It also runs the [SDK registration code](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/sdk/c/canopus_module_registration.h) on an emulated Cortex-M33 and compares the captured frame to the packaged sample after clearing its emulated descriptor field.
+Run `python3 probes/p67_m1/build.py` to reproduce the watchfaces. The offline suite checks the package bytes and replays the Lua using the stock AP properties. It also runs the [SDK registration code](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/sdk/c/canopus_module_registration.h) on an emulated Cortex-M33 and compares the captured frame to the packaged sample after clearing its emulated descriptor field.
+
+## M1 watchface file check
+
+**Next hardware test** for p67cn 4.103.060 only. Transfer [Canopus Files](../../../watchfaces/built/p67_060_m1_files.bin), ID `979826040603`. Select it by name because the preview is shared. Tap **Run check** once. Record the headline, all six rows and any numbers. Then return to the original face.
+
+The checked-in ABI package has a 40-byte `sample.bin` next to `main.lua`. The .060 stock face `120917385439` in `vela_resource.bin` also stores a script and adjacent binary resource as type 5 entries. Its Lua captures `SCRIPT_PATH` when the script loads for use with the image renderer. That observation does not establish how Lua file I/O treats these paths.
+
+The new script opens files read-only after a tap. It requires both exact build fields first. It captures the base at load time and never displays the path. There are no shell calls, native payloads, writes or accesses to device nodes.
+
+| Row | What the test measures |
+|---|---|
+| build.prop | `OK` gates all resource checks. `FILE STOP` ends the run. |
+| Script path | `SAME` or `CHANGED` compares the load-time and tap-time values. `/` means the base already ended in a slash. `+` means the test added one. `NO PATH` stops the run. |
+| Main prefix | Compares only the opening comment of the face's own `main.lua`. |
+| Sample 41 | Requests 41 bytes from the same 40-byte sample as the ABI face. A 40-byte match passes. |
+| Sample 40 | Reopens the sample, checks the exact 40 bytes, then checks for EOF with a one-byte read. |
+| Plain 40 | Repeats the exact-length and EOF checks on 40 ASCII digits in `plain.bin`. |
+
+`OPEN`, `READ`, `EOF` and `CLOSE` identify the failing operation. A number is the error code returned by Lua, `?` means no numeric code, and `!` means an exception. `EMPTY` means the initial read returned nil without an error. `SHORT n` reports a string shorter than expected. `EXTRA` means excess bytes and `DIFF` means unequal bytes at the expected length.
+
+If only Sample 41 fails, prefer exact-length reads with a separate EOF check. If both sample reads and Plain 40 fail to open, the codec is independent of that failure. Record the exact codes before attributing it to packaging or access restrictions. `FILES OK` means all four read checks matched using the captured base. Neither outcome verifies native execution.
 
 ## Track 1 · Live Mapping, Loader, Driver VFS & Safe Unload
 

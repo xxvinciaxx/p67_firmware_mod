@@ -1,4 +1,4 @@
-"""Run both packaged watchfaces with the exact .060 AP property file."""
+"""Run the packaged watchfaces with the exact .060 AP property file."""
 from pathlib import Path
 import subprocess
 import sys
@@ -7,7 +7,7 @@ import tempfile
 from p67_identity import PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
-from build import ABI_OUTPUT, OUTPUT, SAMPLE, build, contents
+from build import ABI_OUTPUT, FILES_OUTPUT, OUTPUT, SAMPLE, PLAIN, build, contents
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -23,10 +23,20 @@ with tempfile.TemporaryDirectory() as tmp:
     lua.write_bytes(script)
     subprocess.run(["lua", Path(__file__).with_suffix(".lua"), lua, props.decode()], check=True)
 
-    script = build(path, abi=True)
+    script = build(path, "abi")
     assert path.read_bytes() == ABI_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
     assert b"\x7fELF" not in path.read_bytes()
     sample = Path(tmp, "sample.bin")
     sample.write_bytes(contents(path)[SAMPLE])
     lua.write_bytes(script)
     subprocess.run(["lua", Path(__file__).with_name("p67_abi.lua"), lua, props.decode(), sample], check=True)
+
+    script = build(path, "files")
+    assert path.read_bytes() == FILES_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+    assert b"\x7fELF" not in path.read_bytes()
+    resources = contents(path)
+    assert resources[SAMPLE] == sample.read_bytes()
+    assert len(resources[PLAIN]) == 40 and resources[PLAIN].isascii() and b"\0" not in resources[PLAIN]
+    for name, data in resources.items():
+        Path(tmp, Path(name).name).write_bytes(data)
+    subprocess.run(["lua", Path(__file__).with_name("p67_files.lua"), tmp, props.decode()], check=True)

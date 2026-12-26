@@ -15,14 +15,18 @@ import p67_pack as pack
 TARGET = ROOT / "canopus/ports/xiaomi-band-10-pro-4.103.060/target.toml"
 OUTPUT = ROOT / "watchfaces/built/p67_060_m1_preflight.bin"
 ABI_OUTPUT = OUTPUT.with_name("p67_060_m1_abi.bin")
-ABI_ID = "979826040602"
-ABI_NAME = "Canopus ABI"
+FILES_OUTPUT = OUTPUT.with_name("p67_060_m1_files.bin")
 ENTRY = "_lua/xiaomi-band-10-pro/main.lua"
 SAMPLE = ENTRY.removesuffix("main.lua") + "sample.bin"
 # Mirror the SDK's p67.probe record with its descriptor cleared. Data only.
 FRAME = struct.pack("<4sI32s", b"CMR1", 0, b"p67.probe")
-FACE_ID = "979826040601"
-NAME = "Canopus M1"
+PLAIN = SAMPLE.removesuffix("sample.bin") + "plain.bin"
+FACES = {
+    "preflight": (OUTPUT, "979826040601", "Canopus M1", "main.lua", {}),
+    "abi": (ABI_OUTPUT, "979826040602", "Canopus ABI", "abi.lua", {SAMPLE: FRAME}),
+    "files": (FILES_OUTPUT, "979826040603", "Canopus Files", "files.lua",
+              {SAMPLE: FRAME, PLAIN: b"0123456789" * 4}),
+}
 VERSION = 0x010000
 
 
@@ -59,15 +63,13 @@ def contents(path):
     return result
 
 
-def build(out, *, abi=False):
-    face_id, name = (ABI_ID, ABI_NAME) if abi else (FACE_ID, NAME)
+def build(out, variant="preflight"):
+    _, face_id, name, script_name, assets = FACES[variant]
     target = tomllib.loads(TARGET.read_text())
-    script = (HERE / ("abi.lua" if abi else "main.lua")).read_text()
+    script = (HERE / script_name).read_text()
     for key in ("firmware_version", "firmware_build"):
         script = script.replace("@" + key + "@", target[key])
-    resources = {ENTRY: script.encode()}
-    if abi:
-        resources[SAMPLE] = FRAME
+    resources = {ENTRY: script.encode(), **assets}
     with tempfile.TemporaryDirectory() as tmp:
         image = Path(tmp, "preview.bin")
         image.write_bytes(preview())
@@ -88,6 +90,6 @@ def build(out, *, abi=False):
 
 
 if __name__ == "__main__":
-    for output in (OUTPUT, ABI_OUTPUT):
-        build(output, abi=output == ABI_OUTPUT)
+    for key, (output, *_) in FACES.items():
+        build(output, key)
         print(hashlib.sha256(output.read_bytes()).hexdigest(), output)

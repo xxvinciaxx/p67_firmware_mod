@@ -8,6 +8,8 @@ The [first device report](M1_DEVICE_LOG.md) confirms Lua rendering, tap handling
 
 The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check) uses only built-in Lua functions to compare native byte order, integer widths and CMR1 encoding with the Cortex-M33 SDK test. The [second device report](M1_DEVICE_LOG.md) confirms all in-memory checks passed. The sample resource returned `READ ?`. Native execution remains untested.
 
+The [file check](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check) isolates resource access from in-memory data handling. Its hardware result is pending.
+
 ## Native loader
 
 [NSH and modlib evidence](evidence/EVID-P67-4060-MODLIB-001.json) links both command records to their handlers and the insert, handle lookup and removal functions. The ELF32 section and symbol strides and two context-free constructor loops support testing the stock SDK path. They do not establish the supported relocations or a working Supervisor driver.

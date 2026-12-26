@@ -79,6 +79,12 @@
 
 该表盘只读固件属性和自带的 40 字节样本，用 Lua 内置函数检查字节序、整数宽度与 CMR1 数据格式。样本已与离线 Cortex-M33 仿真捕获的 SDK 数据比对，描述符字段清零。表盘不含原生模块，不执行命令或注册驱动。`DATA OK` 仅表示数据检查通过。原生加载仍然阻塞，详见[测试途径和结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check)。
 
+### M1 · 样本文件读取复测
+
+只传输 [Canopus Files](watchfaces/built/p67_060_m1_files.bin)（ID `979826040603`），无需重复前两次测试。选中后点 **Run check**，拍下标题和六行结果，再切回原表盘。预览图与前两版相同，请按名称确认。
+
+此表盘沿用原厂脚本在启动时保存的 `SCRIPT_PATH`，只读固件属性和自身资源。它对同一个 40 字节样本分别请求 41 字节和 40 字节，另用等长纯文本作对照。请保留错误编号，详见[读文件结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-file-check)。即使全部通过，原生加载仍需独立验证。
+
 ## 构建与测试
 
 从本仓库根目录执行。需要 Python 3.11+、Rust/Cargo、LLVM Clang、LLD 和 Lua。macOS 使用 Homebrew LLVM 时，将其 bin 目录放在 PATH 前面。准备脚本只接受干净的固定版本上游目录。
