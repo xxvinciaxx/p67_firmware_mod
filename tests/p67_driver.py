@@ -102,6 +102,6 @@ if __name__ == "__main__":
     ap = read_ap(PACK["firmware_version"])
     check_ap(ap)
     image = build(Path(sys.argv[1]).resolve())
-    for scenario in range(6):
+    for scenario in range(8):
         run(image, ap, scenario)
-    print(".060 Supervisor driver layout, ownership, rollback, busy unlink and CMR1 slot matching passed")
+    print(".060 Supervisor driver layout, ownership, rollback, blocked stale I/O and CMR1 slot matching passed")

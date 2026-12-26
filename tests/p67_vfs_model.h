@@ -47,6 +47,19 @@ static int index_of(const char *path)
     if (!canopus_strcmp(path, "/canopus/install")) return 1;
     return -1;
 }
+typedef int (*simple_fn)(void *);
+typedef int32_t (*read_fn)(void *, void *, uint32_t);
+typedef int32_t (*write_fn)(void *, const void *, uint32_t);
+
+/* Exercise both callbacks directly, including the installer and control
+ * paths during verification when open/close must still work. */
+static void check_blocked(const file_operations *f)
+{
+    uint32_t word = 0;
+    if (((read_fn)f->read)(NULL, &word, sizeof(word)) != -19 ||
+        ((write_fn)f->write)(NULL, &word, sizeof(word)) != -19) invalid++;
+}
+
 static int model_register(const char *path, const void *table, unsigned mode, void *priv)
 {
     int idx = index_of(path);
@@ -55,11 +68,20 @@ static int model_register(const char *path, const void *table, unsigned mode, vo
     if (nodes[idx]) return -17;
     const file_operations *f = table;
     if (!f->open || !f->close || !f->read || !f->write || f->readv || f->writev) return -22;
+    check_blocked(f);
+    if (idx == 1) check_blocked(nodes[0]);
     nodes[idx] = f;
     return 0;
 }
 static int model_remove(const char *path)
 {
+    /* Both nodes must reject new operations before the first unlink. */
+    for (int i = 0; i < 2; ++i) {
+        const file_operations *f = nodes[i];
+        if (!f || f == &foreign) continue;
+        check_blocked(f);
+        if (((simple_fn)f->open)(NULL) != -19) invalid++;
+    }
     int idx = index_of(path);
     if (idx < 0 || nodes[idx] == &foreign) { invalid++; return -1; }
     if (!nodes[idx]) return -2;
@@ -69,9 +91,6 @@ static int model_remove(const char *path)
     /* .060 unlinks the name before checking inode references. */
     return handles[idx] ? -16 : 0;
 }
-typedef int (*simple_fn)(void *);
-typedef int32_t (*read_fn)(void *, void *, uint32_t);
-typedef int32_t (*write_fn)(void *, const void *, uint32_t);
 static int model_open(const char *path, int flags, ...)
 {
     int i = index_of(path);

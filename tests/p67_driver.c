@@ -26,7 +26,7 @@ static struct canopus_module_descriptor_v1 descriptor = {
 
 #define CHECK(cond) do { if (!(cond)) return __LINE__; } while (0)
 enum scenario {
-    NORMAL, WRONG_BUILD, BUSY_ROLLBACK, BUSY_UNREGISTER, LOST_PATH, REMOVE_ERROR
+    NORMAL, WRONG_BUILD, BUSY_ROLLBACK, BUSY_UNREGISTER, LOST_PATH, REMOVE_ERROR, BUSY_CONTROL_WRITE, BUSY_INSTALLER_WRITE
 };
 
 int exercise(enum scenario scenario)
@@ -36,7 +36,8 @@ int exercise(enum scenario scenario)
         return 0;
     }
     if (scenario >= BUSY_ROLLBACK) {
-        int idx = scenario == BUSY_UNREGISTER ? 1 : 0;
+        int idx = scenario == BUSY_UNREGISTER || scenario == BUSY_INSTALLER_WRITE;
+        int writer = scenario == BUSY_CONTROL_WRITE || scenario == BUSY_INSTALLER_WRITE;
         int expected = -16;
         if (scenario == BUSY_ROLLBACK) {
             race_open = fail_open = 1;
@@ -44,8 +45,8 @@ int exercise(enum scenario scenario)
             fail_open = -1;
         } else {
             CHECK(!sup_register_device(NULL));
-            if (scenario == BUSY_UNREGISTER) {
-                CHECK(model_open("/canopus/install", 1) == 4);
+            if (scenario == BUSY_UNREGISTER || writer) {
+                CHECK(model_open(p67_paths[idx], writer ? 2 : 1) == idx + 3);
             } else if (scenario == LOST_PATH) {
                 nodes[idx] = NULL;
                 expected = -2;
@@ -56,12 +57,16 @@ int exercise(enum scenario scenario)
             CHECK(sup_unregister_device(NULL) == expected);
         }
         CHECK(!nodes[1 - idx]);
-        if (scenario == REMOVE_ERROR) CHECK(nodes[idx] == &s_fops);
+        if (scenario == REMOVE_ERROR) {
+            CHECK(nodes[idx] == &s_fops);
+            CHECK(model_open(p67_paths[idx], 1) < 0 && !handles[idx]);
+        }
         else CHECK(!nodes[idx]);
         if (expected == -16) {
             CHECK(handles[idx] && model_open(p67_paths[idx], 1) == -2);
             uint32_t value = 0;
-            CHECK(model_read(idx + 3, &value, 4) == idx + 1);
+            if (writer) CHECK(canopus_fw_write(idx + 3, &value, 4) == -19);
+            else CHECK(model_read(idx + 3, &value, 4) == -19);
             CHECK(!model_close(idx + 3));
         }
         /* Losing the name is not proof that all callbacks drained. */
