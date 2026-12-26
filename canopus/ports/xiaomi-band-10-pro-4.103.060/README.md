@@ -4,6 +4,8 @@ The frozen target selects the stock NuttX modlib registration path. The overlay 
 
 ## M1 watchface result
 
+The [Lua package comparison](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support) found the standard disabled-linker diagnostic in the .060 AP. Two host builds of Lua 5.4.0 expose identical package field types with and without dynamic linking. Field visibility alone cannot establish native loading support.
+
 The [Band 11 compatibility check](DEVICE_VALIDATION_RUNBOOK.md#m1-band-11-compatibility) confirms its six q66cn profiles exclude p67cn. The stock .060 property file parses successfully. The installer depends on firmware-specific shell recovery and a different loader. No supported native installation route through watchface transfer has been verified.
 
 The [first device report](M1_DEVICE_LOG.md) confirms Lua rendering, tap handling and both exact build fields from the file. The watchface lacks a callable `os.execute`. Live property queries, mapping and native loader checks remain open. The separate native evidence records still say `not_probed`.

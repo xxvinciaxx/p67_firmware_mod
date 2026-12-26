@@ -46,6 +46,19 @@ The single Lua resource does no I/O on activation. On tap it checks both fields 
 
 Rebuild with `python3 probes/p67_m1/build.py`. The offline suite compares the binary byte for byte and runs its extracted Lua with mocked I/O. A positive screen supplies only property and command-help evidence. It cannot attest the live AP hash, XIP mapping, module permissions, cache coherence or driver behavior. Keep the target frozen and require independent mapping evidence before 1.2.
 
+## M1 Lua package support
+
+The [stock OTA check](../../../tests/p67_watchface.py) finds the Lua 5.4.0 banner, the standard package field names, the diagnostic for disabled dynamic libraries and the corresponding `absent` error tag in the .060 AP. This is consistent with a Lua build without dynamic linking. The strings alone cannot tell us which implementation serves a watchface.
+
+[Lua 5.4.0](https://github.com/lua/lua/blob/v5.4.0/loadlib.c) registers `package.loadlib` even when the platform backend is a stub. A host comparison used the [verified 5.4.0 release](https://www.lua.org/ftp/) in two clean source trees on macOS. Both interpreters ran with environment overrides disabled. The final column records the error category for a deliberately missing library on the host. No library was supplied.
+
+| Host build | loadlib type | cpath | Searchers | Host error |
+|---|---|---|---|---|
+| `make generic` | function | nonempty | 4 | `absent` |
+| `make generic MYCFLAGS=-DLUA_USE_DLOPEN` | function | nonempty | 4 | `open` |
+
+The [Lua module API](https://www.lua.org/manual/5.4/manual.html#6.3) allows `require` to return an already loaded or preloaded module. Successful LVGL rendering therefore says little about loading new modules. [Xiaomi's Vela features](https://iot.mi.com/vela/quickapp/zh/features/) describe JavaScript apps. I found no documented watchface contract for installing a developer C library on p67cn .060. Even an operational Lua C library loader would need a compatible library format and a supported resource path. The offline Canopus target models a separate NuttX kernel module interface.
+
 ## M1 Band 11 compatibility
 
 **Do not transfer the Band 11 installer to p67cn.** Its [generated profile table](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-11/main.lua#L171-L244) covers six q66cn builds in the 4.100 series (.139, .155, .179, .188, .211 and .230). The directory README lists fewer versions. The generated entry and the corresponding target manifests agree.

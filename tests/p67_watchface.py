@@ -1,4 +1,4 @@
-"""Compare the pinned Band 11 installer's identity gate with stock p67cn watchfaces."""
+"""Check the .060 Lua build markers, factory watchfaces and Band 11 identity gate."""
 from pathlib import Path
 import re
 import struct
@@ -14,6 +14,18 @@ from tools.p67_inventory import verified_ota
 
 
 PACK = tomllib.loads((ROOT / "canopus/ports/xiaomi-band-10-pro-4.103.060/target.toml").read_text())
+
+
+def lua_package_markers(ap):
+    # Lua 5.4.0 registers the public function even with a disabled backend.
+    # Literals alone cannot establish which implementation a watchface uses.
+    for literal in (
+        b"Lua 5.4.0  Copyright (C) 1994-2020 Lua.org, PUC-Rio",
+        b"loadlib", b"cpath", b"searchers",
+        b"dynamic libraries not enabled; check your Lua installation", b"absent",
+    ):
+        assert ap.count(b"\0" + literal + b"\0") == 1, literal
+    print("p67 .060 AP contains Lua 5.4.0 package names and the disabled-linker diagnostic")
 
 
 def factory_faces(resource):
@@ -82,5 +94,7 @@ def band11(upstream, ap):
 
 if __name__ == "__main__":
     with zipfile.ZipFile(verified_ota(PACK["firmware_version"])) as ota:
-        band11(Path(sys.argv[1]), ota.read("vela_ap.bin"))
+        ap = ota.read("vela_ap.bin")
+        lua_package_markers(ap)
+        band11(Path(sys.argv[1]), ap)
         factory_faces(ota.read("vela_resource.bin"))
