@@ -1,4 +1,5 @@
-"""Rebuild and run all five packaged .060 watchfaces."""
+"""Rebuild and run all six packaged .060 watchfaces."""
+import argparse
 from pathlib import Path
 import re
 import subprocess
@@ -8,10 +9,16 @@ import tempfile
 from p67_identity import PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
-from build import (ABI_OUTPUT, FILES_OUTPUT, OUTPUT, PACKAGE_OUTPUT, REPLAY_OUTPUT,
+from build import (ABI_OUTPUT, FILES_OUTPUT, LOADLIB_OUTPUT, OUTPUT, PACKAGE_OUTPUT, REPLAY_OUTPUT,
                    ENTRY, SAMPLE, PLAIN, build, contents)
 from replay import records
 
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("upstream", nargs="?", help="prepared checkout passed by run_060.sh")
+parser.add_argument("--lua54-reference", nargs=2, type=Path, metavar=("GENERIC", "DLOPEN"),
+                    help="also check the actual error tags from both Lua 5.4.0 builds")
+args = parser.parse_args()
 
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp, "face.bin")
@@ -70,4 +77,16 @@ with tempfile.TemporaryDirectory() as tmp:
     assert b"\x7fELF" not in path.read_bytes() and script.isascii()
     lua.write_bytes(script)
     subprocess.run(["lua", Path(__file__).with_name("p67_package.lua"), lua], cwd=empty, check=True)
+    assert not any(empty.iterdir())
+
+    script = build(path, "loadlib")
+    assert path.read_bytes() == LOADLIB_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+    assert contents(path) == {ENTRY: script}
+    assert b"\x7fELF" not in path.read_bytes() and script.isascii()
+    lua.write_bytes(script)
+    check = [Path(__file__).resolve().with_name("p67_loadlib.lua"), lua, props.decode()]
+    subprocess.run(["lua", *check], cwd=empty, check=True)
+    if args.lua54_reference:
+        for binary, reason in zip(args.lua54_reference, ("absent", "open")):
+            subprocess.run([binary.resolve(), "-E", *check, reason], cwd=empty, check=True)
     assert not any(empty.iterdir())

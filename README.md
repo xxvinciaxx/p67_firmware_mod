@@ -73,6 +73,8 @@
 
 ### M1 · 表盘传输实测结论
 
+**待实测** [Canopus Link](watchfaces/built/p67_060_m1_loadlib.bin)（ID `979826040606`）。确认设备为 p67cn 4.103.060 后点击 **Check once**，记录标题及六行结果。表盘校验固件身份后，用固定的不存在路径检查一次 `package.loadlib` 的错误返回，不携带原生库。主机对照中，禁用动态链接时显示 `STUB MATCH`，启用时显示 `OPEN ERROR`。后者仅表示打开失败，尚不能确认手环支持外部原生库。[测试说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-loadlib-check)
+
 [Canopus Lua](watchfaces/built/p67_060_m1_package.bin)（ID `979826040605`）实测显示黄色 `FIELDS ONLY`。Lua 5.4 可见 `package.loadlib` 函数和 LVGL 预加载入口。主机上启用和禁用动态链接的两个 Lua 5.4.0 版本均复现了全部六行结果。实机尚未确认支持外部原生模块，无需重复传输。详见[对照实验和读数说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support)。
 
 **请勿向 p67cn 传输小米手环 11 安装器。** [离线兼容性测试](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-band-11-compatibility)确认，上游安装器能正确解析 `.060` 的原厂属性文件，但六个配置均只适配 `q66cn`。安装器依赖特定固件的受限 shell 功能恢复机制和独立加载器。原厂表盘中的 Lua 脚本通过 LVGL 显示图片，尚未找到仅靠表盘传输加载原生模块的受支持接口。
@@ -85,7 +87,7 @@
 | [Canopus ABI](watchfaces/built/p67_060_m1_abi.bin) | 字节序 `LE`、整数宽度 `4/4/4` 与内存中的 CMR1 编解码均通过，样本文件显示 `READ ?`。 |
 | [Canopus Files](watchfaces/built/p67_060_m1_files.bin) | `SAME /`。启动与点击时的路径一致，末尾已有斜杠。脚本自身、两次二进制样本和纯文本对照均在打开时返回 `OPEN 2`，未读取内容。 |
 
-本地将 `SCRIPT_PATH` 指向空目录即可复现 ABI 和 Files 的结果。手环的实际资源存储方式仍未确认。当前无法依赖 `io.open(SCRIPT_PATH .. 文件名)` 读取表盘附件。实机原生加载、XIP 映射和卸载仍待验证。详见[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)和[验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)。使用 `python3 probes/p67_m1/build.py` 可重建全部五个表盘。
+本地将 `SCRIPT_PATH` 指向空目录即可复现 ABI 和 Files 的结果。手环的实际资源存储方式仍未确认。当前无法依赖 `io.open(SCRIPT_PATH .. 文件名)` 读取表盘附件。实机原生加载、XIP 映射和卸载仍待验证。详见[实测记录](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)和[验证手册](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md)。使用 `python3 probes/p67_m1/build.py` 可重建全部六个表盘。
 
 ## 构建与测试
 
