@@ -73,6 +73,12 @@
 
 检测脚本仅核对固件属性、命令回显及两个命令的帮助信息，使用一个临时文件并尝试清理。即使显示 `HELP OK`，仍需独立验证 XIP 映射和原生加载能力。此表盘不携带原生模块，不安装 Supervisor。用 `python3 probes/p67_m1/build.py` 重新打包，详见[检测结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m10-watchface-preflight)。
 
+### M1 · 表盘数据兼容性测试
+
+仅限 `p67cn 4.103.060`。传输新的 [Canopus ABI 表盘](watchfaces/built/p67_060_m1_abi.bin)（ID `979826040602`），选中后点 **Run check**，拍下标题和全部六行结果，再切回原表盘。无需重测上面的 M1.0。
+
+该表盘只读固件属性和自带的 40 字节样本，用 Lua 内置函数检查字节序、整数宽度与 CMR1 数据格式。样本已与离线 Cortex-M33 仿真捕获的 SDK 数据比对，描述符字段清零。表盘不含原生模块，不执行命令或注册驱动。`DATA OK` 仅表示数据检查通过。原生加载仍然阻塞，详见[测试途径和结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check)。
+
 ## 构建与测试
 
 从本仓库根目录执行。需要 Python 3.11+、Rust/Cargo、LLVM Clang、LLD 和 Lua。macOS 使用 Homebrew LLVM 时，将其 bin 目录放在 PATH 前面。准备脚本只接受干净的固定版本上游目录。

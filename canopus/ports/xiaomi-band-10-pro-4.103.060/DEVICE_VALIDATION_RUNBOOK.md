@@ -29,6 +29,38 @@ The single Lua resource does no I/O on activation. On tap it checks both fields 
 
 Rebuild with `python3 probes/p67_m1/build.py`. The offline suite compares the binary byte for byte and runs its extracted Lua with mocked I/O. A positive screen supplies only property and command-help evidence. It cannot attest the live AP hash, XIP mapping, module permissions, cache coherence or driver behavior. Keep the target frozen and require independent mapping evidence before 1.2.
 
+## M1 watchface ABI check
+
+### What the transfer can test
+
+I found no documented way to run a developer-supplied native module through the p67cn watchface channel on this build. The following distinctions matter when interpreting device reports.
+
+| Route | Evidence and scope |
+|---|---|
+| Band display transfer | Xiaomi documents customization of displays and widgets in its [Band 10 Pro FAQ](https://www.mi.com/uk/support/faq/details/KA-703579/). This is product guidance for a different region. The [p67cn report](M1_DEVICE_LOG.md) independently confirms Lua rendering and file reads on .060. Neither establishes a native extension API. |
+| Vela JavaScript apps | The IDE uses [RPK packages](https://iot.mi.com/vela/quickapp/en/tools/release/start.html). The [Chinese real-device debug guide](https://iot.mi.com/vela/quickapp/zh/tools/devicedebug/start.html) lists Xiaomi Watch S4 and a partner test setup. This requires a separate app channel. |
+| Existing Canopus installer | The [pinned Band 10 Pro installer](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/watchfaces/canopus-installer-prod/xiaomi-band-10-pro/src/main.lua) needs a callable shell interface. The original .060 face stopped before its first command. |
+| Built-in Lua routines | The [Lua packing formats](https://www.lua.org/manual/5.3/manual.html#6.4.2) permit native byte order and C integer width checks if the band exposes them. Test support on the actual watchface. |
+| Cortex-M33 emulation | The repository executes the compiled SDK with modeled file I/O on the host. Only a 40-byte comparison sample with a zero descriptor is included alongside the Lua script. |
+
+### Run the separate data test
+
+1. Confirm p67cn 4.103.060 in Settings. Transfer [Canopus ABI](../../../watchfaces/built/p67_060_m1_abi.bin), ID `979826040602`. Check the name because the preview is shared with the first face.
+2. Select it and tap **Run check** once. Photograph the headline and all six rows. Restore the previous face. If transfer or rendering fails, record that stage instead.
+3. Keep the native target frozen regardless of the result. No commands, device node access, writes, native payloads or persistent changes are part of this script.
+
+| Row | Expected | Meaning |
+|---|---|---|
+| build.prop | OK | Both exact file fields matched. `FILE STOP` or `NO IO` ends the check. |
+| Sample file | OK | The script read its own `sample.bin` through `SCRIPT_PATH` and compared all 40 bytes. `NO PATH`, `READ ?` and `DIFF` distinguish unavailable path, failed or oversized read, and different bytes. |
+| Byte order | LE | Native-order 32-bit packing produced the CMR1 magic bytes. |
+| Int / Long / Size | 4/4/4 | Widths in bytes of C unsigned int, unsigned long and size_t as seen by the Lua library. This does not measure pointer width. |
+| CMR1 pack / unpack | OK / OK | The built-in codecs agree with a fixed in-memory example in each direction. These rows run independently of the sample file check. |
+
+`N/A` means a codec is missing. `ERROR` means the individual check raised a Lua exception. `CHECK ROWS` means at least one expected value was unconfirmed. `DATA OK` confirms data handling only. No registration took place. This leaves live properties, XIP, loader permissions, cache behavior and VFS teardown open. The next native test requires a supported execution interface for this model and build.
+
+Run `python3 probes/p67_m1/build.py` to reproduce both watchfaces. The offline suite checks the package bytes and replays the Lua using the stock AP properties. It also runs the [SDK registration code](https://github.com/AstralSightStudios/Canopus/blob/e311190358104c6ae051d7ae0fe5ace09bfcbeed/sdk/c/canopus_module_registration.h) on an emulated Cortex-M33 and compares the captured frame to the packaged sample after clearing its emulated descriptor field.
+
 ## Track 1 · Live Mapping, Loader, Driver VFS & Safe Unload
 
 Use a disposable test driver for 1.4. A busy unlink removes the name while old handles may still call the module. Never retry removal by name. The Supervisor platform remembers the first removal error and refuses subsequent registration and cleanup for that instance. On any such failure, keep code resident and use reboot recovery. The upstream void destructor cannot propagate that error to modlib. A separate, verified unload veto or explicit successful pre-unload check is required before testing 1.5.

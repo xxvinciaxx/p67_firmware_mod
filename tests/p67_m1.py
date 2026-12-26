@@ -1,4 +1,4 @@
-"""Run the actual packaged watchface with the exact .060 AP property file."""
+"""Run both packaged watchfaces with the exact .060 AP property file."""
 from pathlib import Path
 import subprocess
 import sys
@@ -7,7 +7,7 @@ import tempfile
 from p67_identity import PACK, ROOT, read_ap
 
 sys.path.insert(0, str(ROOT / "probes/p67_m1"))
-from build import OUTPUT, build
+from build import ABI_OUTPUT, OUTPUT, SAMPLE, build, contents
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -22,3 +22,11 @@ with tempfile.TemporaryDirectory() as tmp:
     lua = Path(tmp, "main.lua")
     lua.write_bytes(script)
     subprocess.run(["lua", Path(__file__).with_suffix(".lua"), lua, props.decode()], check=True)
+
+    script = build(path, abi=True)
+    assert path.read_bytes() == ABI_OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+    assert b"\x7fELF" not in path.read_bytes()
+    sample = Path(tmp, "sample.bin")
+    sample.write_bytes(contents(path)[SAMPLE])
+    lua.write_bytes(script)
+    subprocess.run(["lua", Path(__file__).with_name("p67_abi.lua"), lua, props.decode(), sample], check=True)
