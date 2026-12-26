@@ -61,7 +61,9 @@ The [Lua module API](https://www.lua.org/manual/5.4/manual.html#6.3) allows `req
 
 ### Check the public Lua fields on the band
 
-**Hardware result pending.** Transfer only [Canopus Lua](../../../watchfaces/built/p67_060_m1_package.bin) to the p67cn running 4.103.060. Check the name and ID `979826040605` because the preview is shared. Select the face, tap **Check API** once, record the headline and six rows, then restore your usual face. The version under the headline labels the intended firmware. Check the actual build in Settings first.
+**[Fifth hardware report](M1_DEVICE_LOG.md#m1-lua-package--fifth-report)** [Canopus Lua](../../../watchfaces/built/p67_060_m1_package.bin), ID `979826040605`, showed yellow `FIELDS ONLY`. All six rows matched both host builds above. No repeat transfer is needed. The firmware label is fixed at build time.
+
+To reproduce the comparison, run each reference interpreter from the repository root with `-E tests/p67_package.lua /path/to/extracted/main.lua --reference`. Use the packaged entry text. This mode supplies LVGL through the host's own preload table and checks the row labels, values and headline color. Both builds can render the reported result without loading a library from disk.
 
 The [single script](../../../probes/p67_m1/package.lua) uses the same LVGL UI binding as Replay. It reads only public Lua fields on tap. It does not call a searcher, invoke a native loader, print a path, access files or issue commands. The [host tests](../../../tests/p67_package.lua) trap unexpected calls and exercise missing fields and repeated taps.
 

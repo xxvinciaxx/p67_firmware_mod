@@ -59,7 +59,7 @@
 | 阶段 | 核心目标 | 当前状态 | 关键门槛 / 产出 |
 |---|---|---|---|
 | **M0 · 离线静态与仿真基准** | `.060` 固件身份校验、8 种 REL 重定位、Modlib/VFS、Manager（84B/168B/112B/`+116`）、RideHR（`outdoor_cycling=6` / `0x2010c9c0`）与启动热代码搬运（ITCM/PSRAM）静态证据与离线断言 | **已完成** | `tests/run_060.sh` 全绿、[`DEVICE_VALIDATION_RUNBOOK.md`](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md) 就绪 |
-| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | [四次表盘实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 确认文件身份与单脚本 CPC2 回放，表盘返回 `NO EXEC` 和四次 `OPEN 2`，仍需受支持的原生测试入口 |
+| **M1 · 真机执行入口与 Track 1 首探** | 在真实 `p67cn` (`4.103.060`) 上建立最小执行/日志通道，实测 `property_get`、live XIP 基址 `0x0c0c0000`、`insmod`/`rmmod`（含 Cortex-M I/D-cache 一致性）与 VFS 驱动注册/卸载 | **当前阻塞点** | [五次表盘实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md) 确认文件身份、单脚本 CPC2 回放和 Lua 公开字段，表盘返回 `NO EXEC` 和四次 `OPEN 2`，仍需受支持的原生测试入口 |
 | **M2 · 解冻 Target 与最小 Supervisor** | 根据 M1 实机日志批准 Modlib/Driver 符号 `callable_address`，解除 `target.toml` 冻结并重新运行 `canopus target generate` | 未开始 | 产出首个可在 `.060` 运行的内存态 Supervisor（boot persistence 与 L2 保持关闭） |
 | **M3 · Track 2（Native Manager 实机）** | 实测 Manager 注册、UI 所属线程与 `lv_timer_handler`（PSRAM VMA）投递同线程性、`+116`（`0x4b`）返回手势、112B 通知与页面 teardown | 未开始 | 确认无跨线程 LVGL 竞态、无内存/定时器泄漏 |
 | **M4 · Track 3（RideHR 实机）** | 实测指南针（`app_id=24`）隔离、冷启动 `[0x2010c9c0+0]` 回调状态、`outdoor_cycling=6` 跳转、真实 BLE `0x180D` 广播及取消/已有广播保护 | 未开始 | 产出 `.060` 可用的 RideHR `.canopus` 模块 |
@@ -73,7 +73,7 @@
 
 ### M1 · 表盘传输实测结论
 
-**待实测** [Canopus Lua](watchfaces/built/p67_060_m1_package.bin)（ID `979826040605`）。确认手环为 p67cn 4.103.060 后，点击 **Check API**，记录标题和六行结果。表盘仅读取 Lua 公开字段，不调用原生加载器。固件中存在 Lua 5.4.0 禁用动态链接的提示字符串，即便显示 `FIELDS ONLY` 也无法确认原生加载可用。详见[对照实验和读数说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support)。
+[Canopus Lua](watchfaces/built/p67_060_m1_package.bin)（ID `979826040605`）实测显示黄色 `FIELDS ONLY`。Lua 5.4 可见 `package.loadlib` 函数和 LVGL 预加载入口。主机上启用和禁用动态链接的两个 Lua 5.4.0 版本均复现了全部六行结果。实机尚未确认支持外部原生模块，无需重复传输。详见[对照实验和读数说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support)。
 
 **请勿向 p67cn 传输小米手环 11 安装器。** [离线兼容性测试](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-band-11-compatibility)确认，上游安装器能正确解析 `.060` 的原厂属性文件，但六个配置均只适配 `q66cn`。安装器依赖特定固件的受限 shell 功能恢复机制和独立加载器。原厂表盘中的 Lua 脚本通过 LVGL 显示图片，尚未找到仅靠表盘传输加载原生模块的受支持接口。
 

@@ -75,3 +75,20 @@ The owner reported a green **REPLAY OK** with all six rows showing **OK** on the
 This confirms that a single Lua script can reconstruct both 36-byte CPC2 queries and interpret the two embedded 124-byte replies, including a signed `-6` fixture. It also rejected a stale request ID, a short record and a different target. The simulated error did not come from the band.
 
 The [replay](../../../probes/p67_m1/replay.lua) uses no shell, file access, live properties or device nodes. Its target label comes from the fixture. This completes the self-contained Lua check. No repeat transfer is needed. A live Supervisor exchange, XIP mapping, native loading and driver teardown remain unverified on hardware.
+
+## M1 Lua package · fifth report
+
+The owner reported yellow **FIELDS ONLY** on p67cn .060. The repository [Canopus Lua](../../../watchfaces/built/p67_060_m1_package.bin) at `e0a9f19` has ID `979826040605` and SHA-256 `384a2502bce7706531f2a8e760efa8c7548ad8799725271bb1a5c9fedf226034`. The transferred bytes were not independently hashed.
+
+| Row | Reported |
+|---|---|
+| Lua version | Lua 5.4 |
+| package | TABLE |
+| loadlib | FUNC |
+| cpath | SET |
+| searchers | TABLE |
+| Preload lvgl | FUNC |
+
+The script saw a nonempty C search path string and a function in `package.preload.lvgl`. The latter can explain why the watchface can use LVGL without loading any library from a file. The test did not determine how LVGL was actually resolved. It did not call `package.loadlib` or inspect any path contents.
+
+Both [Lua 5.4.0 reference builds](DEVICE_VALIDATION_RUNBOOK.md#m1-lua-package-support) reproduced this exact screen using their own package tables with a preloaded UI mock. The result cannot distinguish enabled and disabled dynamic linking. No further transfer of this diagnostic is needed on the same build. M1 remains blocked on a supported native execution interface.
