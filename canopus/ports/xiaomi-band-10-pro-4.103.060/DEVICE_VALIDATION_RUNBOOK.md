@@ -11,6 +11,22 @@ All static reverse-engineering and Cortex-M33 offline emulation checks for `xiao
 
 ---
 
+## M1.0 Watchface preflight
+
+For a watchface-only connection, check the band model and firmware version in Settings first. Transfer [Canopus M1](../../../watchfaces/built/p67_060_m1_preflight.bin) using the normal watchface workflow. Check the name and ID `979826040601` because the thumbnail is shared with an older package. Select it, tap **Run check** once, photograph all six rows and the headline, then restore the previous face. Record any transfer rejection or failure to render separately.
+
+The single Lua resource does no I/O on activation. On tap it checks both fields in `/etc/build.prop` when readable, then checks shell echo, both live properties with `getprop` and the usage text for `help insmod` and `help rmmod`. It uses only `/tmp/canopus-m1-979826040601.txt` for output, requires ENOENT before each command, and attempts cleanup even on a command error. No native module is bundled or loaded.
+
+| Headline | Interpretation |
+|---|---|
+| `HELP OK` | Echo and both exact live values matched and NSH advertised both commands. `N/A` on the file row means the static file was unavailable. |
+| `FILE STOP`, `VER STOP`, `ID STOP` | Missing, malformed or unexpected identity. Stop here. |
+| `NO IO`, `NO EXEC`, `NO CLEAN` | Required Lua API unavailable. |
+| `TEMP`, `CLEAN` | Cannot establish that the scratch path is free, or cleanup failed. Do not reuse stale results. |
+| `EXEC`, `ECHO`, `OUTPUT`, `HELP ?`, `LUA ERROR` | Execution, readback or usage text unconfirmed. A VER or ID prefix identifies the failed property. Report the full screen. |
+
+Rebuild with `python3 probes/p67_m1/build.py`. The offline suite compares the binary byte for byte and runs its extracted Lua with mocked I/O. A positive screen supplies only property and command-help evidence. It cannot attest the live AP hash, XIP mapping, module permissions, cache coherence or driver behavior. Keep the target frozen and require independent mapping evidence before 1.2.
+
 ## Track 1 · Live Mapping, Loader, Driver VFS & Safe Unload
 
 Static anchors verified in `EVID-P67-4060-MODLIB-001.json`, `EVID-P67-4060-DRIVER-001.json`, and `tests/p67_driver.py`:

@@ -1,0 +1,24 @@
+"""Run the actual packaged watchface with the exact .060 AP property file."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from p67_identity import PACK, ROOT, read_ap
+
+sys.path.insert(0, str(ROOT / "probes/p67_m1"))
+from build import OUTPUT, build
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp, "face.bin")
+    script = build(path)
+    assert path.read_bytes() == OUTPUT.read_bytes(), "Rebuild with python3 probes/p67_m1/build.py"
+    assert b"\x7fELF" not in path.read_bytes()
+    ap = read_ap(PACK["firmware_version"])
+    start = ap.index(b"ro.build.version=" + PACK["firmware_version"].encode() + b"\n")
+    props = ap[start:ap.index(b"\0", start)]
+    assert b"ro.build.id=" + PACK["firmware_build"].encode() + b"\n" in props
+    lua = Path(tmp, "main.lua")
+    lua.write_bytes(script)
+    subprocess.run(["lua", Path(__file__).with_suffix(".lua"), lua, props.decode()], check=True)
