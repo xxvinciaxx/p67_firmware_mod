@@ -6,7 +6,7 @@ The frozen target selects the stock NuttX modlib registration path. The overlay 
 
 The [first device report](M1_DEVICE_LOG.md) confirms Lua rendering, tap handling and both exact build fields from the file. The watchface lacks a callable `os.execute`. Live property queries, mapping and native loader checks remain open. The separate native evidence records still say `not_probed`.
 
-The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check) uses only built-in Lua functions to compare native byte order, integer widths and CMR1 encoding with the Cortex-M33 SDK test. It is ready for a first device report. It cannot run a transferred native module.
+The [second watchface test](DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check) uses only built-in Lua functions to compare native byte order, integer widths and CMR1 encoding with the Cortex-M33 SDK test. The [second device report](M1_DEVICE_LOG.md) confirms all in-memory checks passed. The sample resource returned `READ ?`. Native execution remains untested.
 
 ## Native loader
 

@@ -44,6 +44,13 @@ local function check(status, expected, opt)
         local data = opt.props or props
         if path == "face/sample.bin" then
             if opt.missing then return nil end
+            if opt.readError or opt.noData then
+                return {close=function() closes=closes+1 end, read=function(_,n)
+                    if n~=41 then return "unexpected byte count" end
+                    if opt.readError then error("read failed") end
+                    return nil,"read failed",5
+                end}
+            end
             data = opt.sample or sample
         end
         return {close=function() closes=closes+1 end, read=function(_, n) return data:sub(1,n) end}
@@ -76,7 +83,10 @@ check("CHECK ROWS","OK,OK,LE,4/4/4,OK,N/A",{noUnpack=true})
 check("CHECK ROWS","OK,OK,LE,4/4/4,OK,ERROR",{fault=true})
 check("CHECK ROWS","OK,OK,BE,4/4/4,DIFF,DIFF",{big=true})
 check("CHECK ROWS","OK,NO PATH,LE,4/4/4,OK,OK",{noPath=true})
+-- The physical ABI screen is ambiguous across these I/O outcomes.
 check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{missing=true})
+check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{noData=true})
+check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{readError=true})
 check("CHECK ROWS","OK,DIFF,LE,4/4/4,OK,OK",{sample=sample:sub(1,39)})
 check("CHECK ROWS","OK,DIFF,LE,4/4/4,OK,OK",{sample=sample:sub(1,39).."x"})
 check("CHECK ROWS","OK,READ ?,LE,4/4/4,OK,OK",{sample=sample.."x"})

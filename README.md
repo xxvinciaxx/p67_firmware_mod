@@ -75,7 +75,7 @@
 
 ### M1 · 表盘数据兼容性测试
 
-仅限 `p67cn 4.103.060`。传输新的 [Canopus ABI 表盘](watchfaces/built/p67_060_m1_abi.bin)（ID `979826040602`），选中后点 **Run check**，拍下标题和全部六行结果，再切回原表盘。无需重测上面的 M1.0。
+[Canopus ABI 表盘](watchfaces/built/p67_060_m1_abi.bin) 已完成[第二次实测](canopus/ports/xiaomi-band-10-pro-4.103.060/M1_DEVICE_LOG.md)。固件属性、字节序 `LE`、整数宽度 `4/4/4` 与内存中的 CMR1 编解码均通过，唯独样本文件显示黄色 `READ ?`。目前无法区分打开失败、读取失败或读取超长。
 
 该表盘只读固件属性和自带的 40 字节样本，用 Lua 内置函数检查字节序、整数宽度与 CMR1 数据格式。样本已与离线 Cortex-M33 仿真捕获的 SDK 数据比对，描述符字段清零。表盘不含原生模块，不执行命令或注册驱动。`DATA OK` 仅表示数据检查通过。原生加载仍然阻塞，详见[测试途径和结果说明](canopus/ports/xiaomi-band-10-pro-4.103.060/DEVICE_VALIDATION_RUNBOOK.md#m1-watchface-abi-check)。
 
